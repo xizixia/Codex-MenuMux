@@ -42,31 +42,31 @@ def add_history_arguments(parser: argparse.ArgumentParser) -> None:
 
 def add_model_router_arguments(parser: argparse.ArgumentParser, *, discovery: bool = False) -> None:
     parser.add_argument("--codex-home", type=Path, default=None, help="Codex data directory; defaults to ~/.codex")
-    parser.add_argument("--codex-mate-home", type=Path, default=None, help="ResponseBridge compatibility data directory; defaults to ~/.codex-mate")
+    parser.add_argument("--codex-mate-home", type=Path, default=None, help="MenuMux compatibility data directory; defaults to ~/.codex-mate")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     if discovery:
         parser.add_argument("--no-discovery", action="store_true", help="Do not query provider /v1/models endpoints")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Launch and install ResponseBridge for the Codex desktop app")
+    parser = argparse.ArgumentParser(description="Launch and install MenuMux for the Codex desktop app")
     subparsers = parser.add_subparsers(dest="command")
 
-    launch_parser = subparsers.add_parser("launch", help="Launch the Codex desktop app with ResponseBridge injection")
+    launch_parser = subparsers.add_parser("launch", help="Launch the Codex desktop app with MenuMux injection")
     add_launch_arguments(launch_parser)
 
-    install_parser = subparsers.add_parser("install", help="Install the ResponseBridge launcher entry point")
+    install_parser = subparsers.add_parser("install", help="Install the MenuMux launcher entry point")
     install_parser.add_argument("--install-root", type=Path, default=None)
     install_parser.add_argument("--launcher-command", default=None)
 
-    setup_parser = subparsers.add_parser("setup", help="Install ResponseBridge with defaults")
+    setup_parser = subparsers.add_parser("setup", help="Install MenuMux with defaults")
     setup_parser.add_argument("--install-root", type=Path, default=None)
 
-    uninstall_parser = subparsers.add_parser("uninstall", help="Remove the ResponseBridge launcher entry point")
+    uninstall_parser = subparsers.add_parser("uninstall", help="Remove the MenuMux launcher entry point")
     uninstall_parser.add_argument("--install-root", type=Path, default=None)
     uninstall_parser.add_argument("--remove-data", action="store_true")
 
-    remove_parser = subparsers.add_parser("remove", help="Remove ResponseBridge with defaults")
+    remove_parser = subparsers.add_parser("remove", help="Remove MenuMux with defaults")
     remove_parser.add_argument("--install-root", type=Path, default=None)
     remove_parser.add_argument("--remove-data", action="store_true")
 
@@ -83,13 +83,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     emergency_parser = subparsers.add_parser("emergency-official", help="Pause injection and restore direct official Codex routing")
     emergency_parser.add_argument("--codex-home", type=Path, default=None, help="Codex data directory; defaults to ~/.codex")
-    emergency_parser.add_argument("--codex-mate-home", type=Path, default=None, help="ResponseBridge compatibility data directory; defaults to ~/.codex-mate")
+    emergency_parser.add_argument("--codex-mate-home", type=Path, default=None, help="MenuMux compatibility data directory; defaults to ~/.codex-mate")
     emergency_parser.add_argument("--json", action="store_true", help="Emit JSON output")
 
-    subparsers.add_parser("check-update", help="Check GitHub Releases for a newer ResponseBridge version")
-    subparsers.add_parser("update", help="Update ResponseBridge from the latest GitHub Release")
+    subparsers.add_parser("check-update", help="Check GitHub Releases for a newer MenuMux version")
+    subparsers.add_parser("update", help="Update MenuMux from the latest GitHub Release")
 
-    doctor_parser = subparsers.add_parser("doctor", help="Show ResponseBridge startup and injection diagnostics")
+    doctor_parser = subparsers.add_parser("doctor", help="Show MenuMux startup and injection diagnostics")
     doctor_parser.add_argument("--json", action="store_true", help="Emit JSON output")
 
     logs_parser = subparsers.add_parser("logs", help="Export a redacted diagnostic log bundle")
@@ -255,7 +255,7 @@ def run_launch(args: argparse.Namespace) -> int:
     except Exception as exc:
         log_launch_failure(exc)
         raise
-    print(f"ResponseBridge helper running on http://127.0.0.1:{server.port}")
+    print(f"MenuMux helper running on http://127.0.0.1:{server.port}")
     print("Keep this terminal open while using the delete buttons. Press Ctrl+C to stop.")
     wait_for_shutdown(server, codex_proc)
     return 0
@@ -328,7 +328,7 @@ def maybe_print_update_notice() -> None:
 
 def run_check_update() -> int:
     if updater.is_source_tree_mode():
-        print("检测到当前正在从源码目录运行 ResponseBridge。源码模式不检测 Release 版本；运行 `python -m codex_mate update` 可迁移到 Release 安装。")
+        print("检测到当前正在从源码目录运行 MenuMux。源码模式不检测 Release 版本；运行 `python -m codex_mate update` 可迁移到 Release 安装。")
         return 0
     release = updater.check_for_update()
     if release is None:
@@ -340,7 +340,7 @@ def run_check_update() -> int:
 
 def run_update() -> int:
     if updater.is_source_tree_mode():
-        print("检测到当前正在从源码目录运行 ResponseBridge，将迁移到 Release 安装。")
+        print("检测到当前正在从源码目录运行 MenuMux，将迁移到 Release 安装。")
         release = updater.fetch_latest_release()
     else:
         release = updater.check_for_update()

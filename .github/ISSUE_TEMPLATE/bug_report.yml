@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible ResponseBridge problem
+description: Report a reproducible MenuMux problem
 title: "[Bug]: "
 labels: [bug]
 body:
@@ -10,7 +10,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: ResponseBridge version
+      label: MenuMux version
       placeholder: v2.2.0
     validations:
       required: true

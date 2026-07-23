@@ -26,11 +26,11 @@ jobs:
         run: |
           git archive \
             --format=zip \
-            --output=ResponseBridge.zip \
-            --prefix=ResponseBridge/ \
+            --output=MenuMux.zip \
+            --prefix=MenuMux/ \
             HEAD
           python -m pip wheel --no-deps --wheel-dir dist .
-          sha256sum ResponseBridge.zip > ResponseBridge.zip.sha256
+          sha256sum MenuMux.zip > MenuMux.zip.sha256
           sha256sum dist/*.whl > codex-mate-wheel.sha256
 
       - name: Upload source package
@@ -38,8 +38,8 @@ jobs:
         with:
           tag_name: ${{ github.event.release.tag_name }}
           files: |
-            ResponseBridge.zip
-            ResponseBridge.zip.sha256
+            MenuMux.zip
+            MenuMux.zip.sha256
             dist/*.whl
             codex-mate-wheel.sha256
 
@@ -50,10 +50,10 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            asset_name: ResponseBridge-windows.zip
+            asset_name: MenuMux-windows.zip
             binary_name: CodexMate.exe
           - os: macos-latest
-            asset_name: ResponseBridge-macos.zip
+            asset_name: MenuMux-macos.zip
             binary_name: CodexMate
 
     steps:
@@ -80,24 +80,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package/ResponseBridge | Out-Null
-          Copy-Item dist/CodexMate.exe package/ResponseBridge/CodexMate.exe
-          Copy-Item setup.bat package/ResponseBridge/setup.bat
-          Copy-Item README.md package/ResponseBridge/README.md
-          Copy-Item README.zh-CN.md package/ResponseBridge/README.zh-CN.md
-          Compress-Archive -Path package/ResponseBridge -DestinationPath ${{ matrix.asset_name }} -Force
+          New-Item -ItemType Directory -Force -Path package/MenuMux | Out-Null
+          Copy-Item dist/CodexMate.exe package/MenuMux/CodexMate.exe
+          Copy-Item setup.bat package/MenuMux/setup.bat
+          Copy-Item README.md package/MenuMux/README.md
+          Copy-Item README.zh-CN.md package/MenuMux/README.zh-CN.md
+          Compress-Archive -Path package/MenuMux -DestinationPath ${{ matrix.asset_name }} -Force
           (Get-FileHash ${{ matrix.asset_name }} -Algorithm SHA256).Hash.ToLower() + "  ${{ matrix.asset_name }}" | Set-Content -Encoding ascii "${{ matrix.asset_name }}.sha256"
 
       - name: Package macOS installer
         if: runner.os == 'macOS'
         run: |
-          mkdir -p package/ResponseBridge
-          cp dist/CodexMate package/ResponseBridge/CodexMate
-          cp setup.command package/ResponseBridge/setup.command
-          cp README.md package/ResponseBridge/README.md
-          cp README.zh-CN.md package/ResponseBridge/README.zh-CN.md
-          chmod +x package/ResponseBridge/CodexMate package/ResponseBridge/setup.command
-          ditto -c -k --sequesterRsrc --keepParent package/ResponseBridge ${{ matrix.asset_name }}
+          mkdir -p package/MenuMux
+          cp dist/CodexMate package/MenuMux/CodexMate
+          cp setup.command package/MenuMux/setup.command
+          cp README.md package/MenuMux/README.md
+          cp README.zh-CN.md package/MenuMux/README.zh-CN.md
+          chmod +x package/MenuMux/CodexMate package/MenuMux/setup.command
+          ditto -c -k --sequesterRsrc --keepParent package/MenuMux ${{ matrix.asset_name }}
           shasum -a 256 ${{ matrix.asset_name }} > "${{ matrix.asset_name }}.sha256"
 
       - name: Upload standalone asset

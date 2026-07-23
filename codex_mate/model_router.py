@@ -656,7 +656,7 @@ def _clone_catalog_entry(
         {
             "slug": slug,
             "display_name": f"{provider_title} · {model}",
-            "description": f"通过 ResponseBridge 路由到 {provider_title}。",
+            "description": f"通过 MenuMux 路由到 {provider_title}。",
             "priority": priority,
             "visibility": "list",
             "supported_in_api": True,
@@ -1102,7 +1102,7 @@ def save_provider(
     codex_root = codex_home_path(codex_home)
     mate_root = codex_mate_home_path(codex_mate_home)
     if not router_enabled(codex_root, codex_mate_home=mate_root):
-        raise ModelRouterError("请先启用 ResponseBridge 本地模型路由。")
+        raise ModelRouterError("请先启用 MenuMux 本地模型路由。")
     provider_id = validate_provider_id(str(provider_data.get("id") or ""))
     original_id = str(provider_data.get("original_id") or provider_id).strip()
     if original_id and original_id != provider_id:
@@ -1205,7 +1205,7 @@ def delete_provider(
     codex_root = codex_home_path(codex_home)
     mate_root = codex_mate_home_path(codex_mate_home)
     if not router_enabled(codex_root, codex_mate_home=mate_root):
-        raise ModelRouterError("请先启用 ResponseBridge 本地模型路由。")
+        raise ModelRouterError("请先启用 MenuMux 本地模型路由。")
     provider_id = validate_provider_id(provider_id)
     config_path = codex_root / "config.toml"
     original_text = config_path.read_text(encoding="utf-8")

@@ -11,7 +11,7 @@ def test_build_install_shortcut_script_contains_responsebridge_shortcuts(tmp_pat
 
     script = build_install_shortcut_script(options)
 
-    assert "ResponseBridge.lnk" in script
+    assert "MenuMux.lnk" in script
     assert "codex-mate.ico" in script
     assert "Copy-Item -Path $SourceIcon -Destination $CodexMateIcon -Force" in script
     assert "Join-Path $env:LOCALAPPDATA 'CodexMate'" in script
@@ -31,8 +31,8 @@ def test_build_install_shortcut_script_contains_responsebridge_shortcuts(tmp_pat
     assert "IconLocation = $CodexMateIcon" in script
     assert "$Python,0" not in script
     assert str(windows_installer.command_root()) in script
-    assert "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResponseBridge" in script
-    assert "DisplayName -Value 'ResponseBridge'" in script
+    assert "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MenuMux" in script
+    assert "DisplayName -Value 'MenuMux'" in script
     assert "DisplayName" in script
     assert "DisplayIcon" in script
     assert "UninstallString" in script
@@ -47,7 +47,7 @@ def test_build_uninstall_shortcut_script_removes_responsebridge_and_legacy_short
 
     script = build_uninstall_shortcut_script(options)
 
-    assert "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResponseBridge" in script
+    assert "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MenuMux" in script
     assert "Codex Mate.lnk" in script
     assert "Remove-Item" in script
     assert str(tmp_path) in script
@@ -60,7 +60,7 @@ def test_install_windows_shortcuts_falls_back_to_cmd_launcher_when_powershell_is
 
     windows_installer.install_windows_shortcuts(InstallOptions(install_root=tmp_path, launcher_command='"C:\\Tools\\CodexMate.exe" launch'))
 
-    launcher = tmp_path / "ResponseBridge.cmd"
+    launcher = tmp_path / "MenuMux.cmd"
     assert launcher.exists()
     text = launcher.read_text(encoding="utf-8")
     assert 'pushd "' in text
@@ -98,7 +98,7 @@ def test_register_windows_uninstall_entry_uses_local_icon(tmp_path, monkeypatch)
 
     windows_installer.register_windows_uninstall_entry(
         InstallOptions(install_root=tmp_path, launcher_command='"C:\\Tools\\CodexMate.exe" launch'),
-        tmp_path / "ResponseBridge.cmd",
+        tmp_path / "MenuMux.cmd",
     )
 
     assert values["DisplayIcon"] == str(icon)
@@ -120,7 +120,7 @@ def test_fallback_uninstall_command_runs_uninstall_instead_of_launch(tmp_path, m
 
 
 def test_uninstall_windows_shortcuts_removes_cmd_fallback_when_powershell_is_blocked(tmp_path, monkeypatch):
-    launcher = tmp_path / "ResponseBridge.cmd"
+    launcher = tmp_path / "MenuMux.cmd"
     launcher.write_text("@echo off\n", encoding="utf-8")
     monkeypatch.setattr(windows_installer, "_run_powershell", lambda script: (_ for _ in ()).throw(PermissionError("Access is denied")))
     monkeypatch.setattr(windows_installer, "unregister_windows_uninstall_entry", lambda: None)

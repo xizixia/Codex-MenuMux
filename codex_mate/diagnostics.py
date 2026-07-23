@@ -70,7 +70,7 @@ def safe_read_text(path: Path, max_bytes: int = MAX_TEXT_BYTES) -> str:
     suffix = ""
     if len(data) > max_bytes:
         data = data[-max_bytes:]
-        suffix = "\n[ResponseBridge: file truncated to the last 512 KiB]\n"
+        suffix = "\n[MenuMux: file truncated to the last 512 KiB]\n"
     return suffix + data.decode("utf-8", errors="replace")
 
 

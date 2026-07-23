@@ -15,8 +15,8 @@ def test_readmes_offer_bidirectional_language_switching():
 
     assert "**English** | [简体中文](README.zh-CN.md)" in english
     assert "[English](README.md) | **简体中文**" in chinese
-    assert english.startswith("# ResponseBridge")
-    assert chinese.startswith("# ResponseBridge")
+    assert english.startswith("# MenuMux")
+    assert chinese.startswith("# MenuMux")
 
 
 def test_readmes_explain_derivative_and_unofficial_status():
@@ -32,9 +32,9 @@ def test_readmes_recommend_safe_assistant_installation():
     chinese = read_chinese()
 
     for text in (english, chinese):
-        assert "https://github.com/xizixia/ResponseBridge" in text
-        assert "ResponseBridge-macos.zip" in text
-        assert "ResponseBridge-windows.zip" in text
+        assert "https://github.com/xizixia/MenuMux" in text
+        assert "MenuMux-macos.zip" in text
+        assert "MenuMux-windows.zip" in text
         assert ".sha256" in text
         assert "~/.codex/config.toml" in text
         assert "auth.json" in text
@@ -50,7 +50,7 @@ def test_readmes_document_manual_and_source_installation():
         assert "setup.command" in text
         assert "setup.bat" in text
         assert "python -m pip install -e \".[test]\"" in text
-        assert "~/Applications/ResponseBridge" in text
+        assert "~/Applications/MenuMux" in text
         assert "Python 3.11+" in text
 
 

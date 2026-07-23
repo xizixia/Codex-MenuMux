@@ -109,7 +109,7 @@ def _uninstall_command(options: "InstallOptions") -> str:
 
 
 def cmd_launcher_path(options: "InstallOptions") -> Path:
-    return install_root_path(options) / "ResponseBridge.cmd"
+    return install_root_path(options) / "MenuMux.cmd"
 
 
 def write_cmd_launcher(options: "InstallOptions") -> Path:
@@ -147,11 +147,11 @@ def register_windows_uninstall_entry(options: "InstallOptions", launcher_path: P
     except ImportError:
         return
     try:
-        key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ResponseBridge"
+        key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\MenuMux"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "ResponseBridge")
+            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "MenuMux")
             winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, __version__)
-            winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "ResponseBridge contributors")
+            winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "MenuMux contributors")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(command_root()))
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, str(ensure_local_icon()))
             uninstall_command = _uninstall_command(options)
@@ -167,7 +167,7 @@ def unregister_windows_uninstall_entry() -> None:
     except ImportError:
         return
     for key_path in (
-        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ResponseBridge",
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\MenuMux",
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodexMate",
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Codex Mate",
     ):
@@ -196,7 +196,7 @@ $CodexMateIcon = Join-Path $DataRoot 'codex-mate.ico'
 New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
 if (Test-Path $SourceIcon) {{ Copy-Item -Path $SourceIcon -Destination $CodexMateIcon -Force }}
-$ShortcutPath = Join-Path $InstallRoot 'ResponseBridge.lnk'
+$ShortcutPath = Join-Path $InstallRoot 'MenuMux.lnk'
 $Python = (Get-Command python).Source
 $PythonwCandidate = Join-Path (Split-Path $Python -Parent) 'pythonw.exe'
 $Pythonw = if (Test-Path $PythonwCandidate) {{ $PythonwCandidate }} else {{ $Python }}
@@ -205,19 +205,19 @@ $Shortcut = $Shell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = {target_expr}
 $Shortcut.Arguments = {arguments_expr}
 $Shortcut.WorkingDirectory = $ProjectRoot
-$Shortcut.Description = 'Launch the Codex desktop app with ResponseBridge'
+$Shortcut.Description = 'Launch the Codex desktop app with MenuMux'
 $Shortcut.IconLocation = $CodexMateIcon
 $Shortcut.Save()
 $LegacyUninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Codex Mate'
 if (Test-Path $LegacyUninstallKey) {{ Remove-Item $LegacyUninstallKey -Force }}
 $OldUninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\CodexMate'
 if (Test-Path $OldUninstallKey) {{ Remove-Item $OldUninstallKey -Force }}
-$UninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResponseBridge'
+$UninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MenuMux'
 $UninstallCommand = {uninstall_command_expr}
 New-Item -Path $UninstallKey -Force | Out-Null
-Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'ResponseBridge'
+Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'MenuMux'
 Set-ItemProperty -Path $UninstallKey -Name DisplayVersion -Value '{__version__}'
-Set-ItemProperty -Path $UninstallKey -Name Publisher -Value 'ResponseBridge contributors'
+Set-ItemProperty -Path $UninstallKey -Name Publisher -Value 'MenuMux contributors'
 Set-ItemProperty -Path $UninstallKey -Name DisplayIcon -Value $CodexMateIcon
 Set-ItemProperty -Path $UninstallKey -Name InstallLocation -Value $ProjectRoot
 Set-ItemProperty -Path $UninstallKey -Name UninstallString -Value $UninstallCommand
@@ -229,7 +229,7 @@ def build_uninstall_shortcut_script(options: "InstallOptions") -> str:
     root = _install_root_expr(options)
     return f"""
 $InstallRoot = {root}
-$ShortcutPath = Join-Path $InstallRoot 'ResponseBridge.lnk'
+$ShortcutPath = Join-Path $InstallRoot 'MenuMux.lnk'
 if (Test-Path $ShortcutPath) {{ Remove-Item $ShortcutPath -Force }}
 $OldShortcutPath = Join-Path $InstallRoot 'Codex Mate.lnk'
 if (Test-Path $OldShortcutPath) {{ Remove-Item $OldShortcutPath -Force }}
@@ -237,7 +237,7 @@ $LegacyUninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Unin
 if (Test-Path $LegacyUninstallKey) {{ Remove-Item $LegacyUninstallKey -Force }}
 $OldUninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\CodexMate'
 if (Test-Path $OldUninstallKey) {{ Remove-Item $OldUninstallKey -Force }}
-$UninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResponseBridge'
+$UninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MenuMux'
 if (Test-Path $UninstallKey) {{ Remove-Item $UninstallKey -Force }}
 """.strip()
 

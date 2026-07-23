@@ -50,7 +50,7 @@ set -u
 clear
 echo "Codex 官方连接恢复工具"
 echo
-echo "它会暂停 ResponseBridge、备份并清除本地路由地址，然后重启 Codex。"
+echo "它会暂停 MenuMux、备份并清除本地路由地址，然后重启 Codex。"
 echo "正在运行的 Codex 任务会被中断，历史对话和任务数据库不会被修改。"
 echo
 reply=""
@@ -107,12 +107,12 @@ fallback_official_config() {{
     END {{ if (root) write_provider() }}
   ' "$config" > "$tmp" || {{ /bin/rm -f "$tmp"; return 1; }}
   /bin/mv "$tmp" "$config" || {{ /bin/rm -f "$tmp"; return 1; }}
-  echo "ResponseBridge 命令不可用，已用独立后备流程恢复官方配置。"
+  echo "MenuMux 命令不可用，已用独立后备流程恢复官方配置。"
   echo "配置备份：$backup"
 }}
 
 if ! {command_text}; then
-  echo "ResponseBridge 恢复命令不可用，正在启用独立后备流程……"
+  echo "MenuMux 恢复命令不可用，正在启用独立后备流程……"
   if ! fallback_official_config; then
     echo
     echo "官方配置恢复失败，Codex 暂未重启。"
@@ -156,8 +156,8 @@ else
 fi
 
 echo
-echo "ResponseBridge 已暂停，Codex 已按官方直连配置重新打开。"
-echo "需要恢复 ResponseBridge 时，请重新运行安装程序。"
+echo "MenuMux 已暂停，Codex 已按官方直连配置重新打开。"
+echo "需要恢复 MenuMux 时，请重新运行安装程序。"
 read -k 1 "?按任意键关闭窗口。"
 echo
 '''

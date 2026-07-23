@@ -1,6 +1,6 @@
-# ResponseBridge Security Policy
+# MenuMux Security Policy
 
-ResponseBridge interacts with local Codex configuration, local history files,
+MenuMux interacts with local Codex configuration, local history files,
 SQLite state, launcher shortcuts, and helper-server endpoints. Please report
 security-sensitive issues privately instead of opening a public issue.
 
@@ -11,7 +11,7 @@ repository owner on GitHub with:
 
 - A short description of the issue.
 - Steps to reproduce it.
-- The affected operating system and ResponseBridge version.
+- The affected operating system and MenuMux version.
 - Whether the issue can modify local Codex state, expose local files, or run
   unintended commands.
 
@@ -30,7 +30,7 @@ Security reports are especially useful for:
 
 ## Project Boundaries
 
-ResponseBridge does not modify the installed desktop app bundle and should not
+MenuMux does not modify the installed desktop app bundle and should not
 replace `app.asar` or other application files. Enhancements should remain
 external, inspectable, and reversible.
 
