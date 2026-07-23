@@ -72,7 +72,7 @@ def test_doctor_warns_when_mobile_remote_auth_prerequisites_are_missing(tmp_path
     assert "provider_requires_openai_auth_is_not_true" in payload["warnings"]
 
 
-def test_doctor_reports_login_preserving_provider_status(tmp_path):
+def test_doctor_reports_provider_status_without_legacy_auth_controls(tmp_path):
     (tmp_path / "auth.json").write_text(
         '{"auth_mode":"chatgpt","tokens":{"refresh_token":"tok"}}\n',
         encoding="utf-8",
@@ -94,11 +94,7 @@ def test_doctor_reports_login_preserving_provider_status(tmp_path):
 
     payload = doctor.collect_mobile_remote_status(tmp_path)
 
-    login_provider = payload["login_preserving_provider"]
-    assert login_provider["ready"] is True
-    assert login_provider["provider"] == "custom"
-    assert login_provider["chatgpt_login_token_present"] is True
-    assert login_provider["provider_has_bearer_token"] is True
-    assert login_provider["auth_openai_api_key_present"] is False
     assert payload["provider_mode"]["mode"] == "mixed-api"
     assert payload["provider_mode"]["provider"] == "custom"
+    assert "login_preserving_provider" not in payload
+    assert "auth_enhancement_mode" not in payload

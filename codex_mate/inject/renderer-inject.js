@@ -40,53 +40,10 @@
   const codexThreadScrollRouteHooksVersion = "1";
   const codexThreadScrollUserIntentVersion = "1";
   const codexProjectMoveRuntimeId = `${Date.now()}-${Math.random()}`;
-  const codexMateChromeGateVersion = "3";
-  const codexMatePluginListPatchVersion = "7";
-  const codexMatePluginMarketplaceDefaultPatchVersion = "2";
-  const codexMateCuratedMarketplaceNames = new Set(["openai-curated", "openai-curated-remote", "codex-mate-curated"]);
-  const codexMateRoleSpecificMarketplaceNames = new Set(["role-specific-plugins", "codex-mate-role-specific-plugins"]);
+  const codexMateThreadListPatchVersion = "1";
   const codexMateModulePromises = window.__codexMateModulePromises || new Map();
-  const codexMatePluginListRequestIds = window.__codexMatePluginListRequestIds || new Set();
-
-  function codexMatePatchVersionRank(value) {
-    const raw = value && typeof value === "object" ? value.version : value;
-    const numeric = Number(String(raw || "").match(/\d+/)?.[0] || 0);
-    return Number.isFinite(numeric) ? numeric : 0;
-  }
-
-  function installCodexMateVersionGuard(target, key) {
-    if (!target || typeof target !== "object") return;
-    const descriptor = Object.getOwnPropertyDescriptor(target, key);
-    if (descriptor && descriptor.get?.__codexMateVersionGuard === codexMatePluginListPatchVersion) return;
-    const storeKey = `__codexMateGuarded_${key}`;
-    target[storeKey] = descriptor?.get ? descriptor.get.call(target) : target[key];
-    const getter = function codexMateGuardedVersionGetter() {
-      return this[storeKey];
-    };
-    getter.__codexMateVersionGuard = codexMatePluginListPatchVersion;
-    Object.defineProperty(target, key, {
-      configurable: true,
-      enumerable: true,
-      get: getter,
-      set(value) {
-        if (codexMatePatchVersionRank(value) < codexMatePatchVersionRank(this[storeKey])) return;
-        this[storeKey] = value;
-      },
-    });
-  }
 
   window.__codexMateModulePromises = codexMateModulePromises;
-  window.__codexMatePluginListRequestIds = codexMatePluginListRequestIds;
-  installCodexMateVersionGuard(window, "__codexMatePluginListRequestPatch");
-  installCodexMateVersionGuard(window, "__codexMatePluginListMessagePatch");
-  installCodexMateVersionGuard(window, "__codexMateChromeGateOverride");
-  window.__codexMatePluginListLoadedVersion = codexMatePluginListPatchVersion;
-  if (window.__codexMatePluginListMessagePatch && window.__codexMatePluginListMessagePatch !== codexMatePluginListPatchVersion) {
-    window.__codexMatePluginListMessagePatch = null;
-  }
-  if (window.__codexMatePluginListRequestPatch && window.__codexMatePluginListRequestPatch !== codexMatePluginListPatchVersion) {
-    window.__codexMatePluginListRequestPatch = null;
-  }
   window.__codexProjectMoveRuntimeId = codexProjectMoveRuntimeId;
   clearTimeout(window.__codexProjectMoveProjectionTimer);
   window.__codexProjectMoveProjectionTimer = null;
@@ -104,9 +61,6 @@
   window.__codexMateThreadScrollSaveTimer = null;
   (window.__codexMateThreadScrollRestoreTimers || []).forEach((timer) => clearTimeout(timer));
   window.__codexMateThreadScrollRestoreTimers = [];
-  window.__codexMatePluginRuntimeRefreshTimers = window.__codexMatePluginRuntimeRefreshTimers || [];
-  (window.__codexMateOfficialPluginMarketplaceTimers || []).forEach((timer) => clearTimeout(timer));
-  window.__codexMateOfficialPluginMarketplaceTimers = [];
 
   function removeLegacyConversationTimeline() {
     clearTimeout(window.__codexConversationTimelineRefreshTimer);
@@ -632,127 +586,6 @@
       .codex-mate-mode-status[data-status="failed"] { color: var(--codex-mate-status-failed); }
       .codex-mate-mode-status[data-status="checking"],
       .codex-mate-mode-status[data-status="saving"] { color: var(--codex-mate-status-checking); }
-      .codex-mate-auth-card {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: center;
-        gap: 12px;
-                border: 1px solid var(--codex-mate-popover-border);
-                border-radius: 10px;
-                background: var(--codex-mate-card-bg);
-                padding: 11px 12px;
-              }
-              .codex-mate-auth-summary {
-                color: var(--codex-mate-popover-fg);
-                font-size: 13px;
-                font-weight: 650;
-                line-height: 18px;
-              }
-              .codex-mate-auth-detail {
-                margin-top: 3px;
-                color: var(--codex-mate-popover-muted);
-                font-size: 12px;
-                line-height: 1.45;
-              }
-      .codex-mate-auth-steps {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-      }
-      .codex-mate-auth-step {
-        min-height: 54px;
-        border: 1px solid var(--codex-mate-popover-border);
-        border-radius: 8px;
-        background: var(--codex-mate-popover-bg);
-        color: var(--codex-mate-popover-muted);
-        padding: 8px 9px;
-        font-size: 12px;
-        line-height: 16px;
-      }
-      .codex-mate-auth-step strong {
-        display: block;
-        color: var(--codex-mate-popover-fg);
-        font-size: 12px;
-        line-height: 16px;
-        margin-bottom: 2px;
-      }
-      .codex-mate-auth-step[data-state="ok"] {
-        border-color: var(--codex-mate-success-border);
-        background: var(--codex-mate-success-soft);
-      }
-      .codex-mate-auth-step[data-state="todo"] {
-        border-style: dashed;
-      }
-      .codex-mate-mode-switch {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 4px;
-        padding: 4px;
-                border: 1px solid var(--codex-mate-popover-border);
-                border-radius: 10px;
-                background: var(--codex-mate-control-bg);
-              }
-              .codex-mate-mode-option {
-                min-height: 58px;
-                border: 1px solid var(--codex-mate-popover-border);
-                border-radius: 7px;
-                background: var(--codex-mate-popover-bg);
-                color: var(--codex-mate-popover-muted);
-                font: 12px system-ui, sans-serif;
-                letter-spacing: 0;
-                cursor: pointer;
-                text-align: left;
-                padding: 8px 10px;
-              }
-              .codex-mate-mode-option strong { display: block; color: var(--codex-mate-popover-fg); font-size: 13px; line-height: 18px; }
-              .codex-mate-mode-option span { display: block; margin-top: 2px; color: var(--codex-mate-popover-muted); line-height: 16px; }
-      .codex-mate-mode-option[data-active="true"] {
-        border-color: var(--codex-mate-success-border);
-        background: var(--codex-mate-success-soft);
-      }
-      .codex-mate-mode-option:disabled {
-        opacity: .62;
-        cursor: default;
-      }
-      .codex-mate-provider-form {
-        display: grid;
-        gap: 12px;
-      }
-      .codex-mate-provider-details {
-        border: 1px solid var(--codex-mate-popover-border);
-        border-radius: 10px;
-        background: var(--codex-mate-card-bg);
-        overflow: hidden;
-      }
-      .codex-mate-provider-details summary {
-        min-height: 42px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        color: var(--codex-mate-popover-fg);
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 650;
-        line-height: 18px;
-        padding: 0 12px;
-      }
-      .codex-mate-provider-details summary::after {
-        content: "展开";
-        color: var(--codex-mate-popover-muted);
-        font-size: 12px;
-        font-weight: 500;
-      }
-      .codex-mate-provider-details[open] summary {
-        border-bottom: 1px solid var(--codex-mate-popover-border);
-      }
-      .codex-mate-provider-details[open] summary::after {
-        content: "收起";
-      }
-      .codex-mate-provider-details-body {
-        display: grid;
-        gap: 12px;
-        padding: 12px;
-      }
       .codex-mate-router-provider-card {
         display: grid;
         gap: 10px;
@@ -878,79 +711,7 @@
       .codex-mate-router-provider-field input:disabled {
         opacity: .6;
       }
-      .codex-mate-provider-modes {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-      }
-      .codex-mate-provider-mode {
-        min-height: 50px;
-        border: 1px solid var(--codex-mate-popover-border);
-        border-radius: 8px;
-        background: transparent;
-        color: var(--codex-mate-popover-fg);
-        padding: 8px;
-        font: 12px/16px system-ui, sans-serif;
-        text-align: left;
-        cursor: pointer;
-        letter-spacing: 0;
-      }
-      .codex-mate-provider-mode[data-active="true"] {
-        border-color: var(--codex-mate-success);
-        background: var(--codex-mate-success-soft);
-      }
-      .codex-mate-provider-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
-      .codex-mate-provider-field {
-        display: grid;
-        gap: 5px;
-      }
-      .codex-mate-provider-field span {
-        color: var(--codex-mate-popover-muted);
-        font-size: 12px;
-      }
-      .codex-mate-provider-field input,
-      .codex-mate-provider-field select {
-        width: 100%;
-        min-height: 34px;
-        border: 1px solid var(--codex-mate-input-border);
-        border-radius: 7px;
-        background: var(--codex-mate-input-bg);
-        color: var(--codex-mate-input-fg);
-        color-scheme: light;
-        padding: 6px 8px;
-        font: 13px/18px system-ui, sans-serif;
-        letter-spacing: 0;
-      }
-      .codex-mate-provider-field[data-disabled="true"] {
-        opacity: .55;
-      }
-      .codex-mate-provider-field[data-disabled="true"] input,
-      .codex-mate-provider-field[data-disabled="true"] select {
-        pointer-events: none;
-      }
-      .codex-mate-provider-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      .codex-mate-provider-status {
-        color: var(--codex-mate-popover-muted);
-        font-size: 12px;
-        line-height: 1.45;
-      }
-      .codex-mate-provider-status[data-status="ok"] { color: var(--codex-mate-status-ok); }
-      .codex-mate-provider-status[data-status="failed"] { color: var(--codex-mate-status-failed); }
-      .codex-mate-provider-status[data-status="checking"],
-      .codex-mate-provider-status[data-status="saving"] { color: var(--codex-mate-status-checking); }
       @media (max-width: 560px) {
-        .codex-mate-provider-modes,
-        .codex-mate-provider-grid,
-        .codex-mate-auth-steps,
         .codex-mate-router-provider-item,
         .codex-mate-router-provider-grid {
           grid-template-columns: 1fr;
@@ -1054,8 +815,6 @@
       .codex-mate-backend-label[data-status="ok"] { color: var(--codex-mate-status-ok); }
       .codex-mate-backend-label[data-status="failed"] { color: var(--codex-mate-status-failed); }
       :where(html.electron-dark, body.electron-dark, html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"], html[data-color-mode="dark"], body[data-color-mode="dark"]) .codex-mate-modal-content,
-      :where(html.electron-dark, body.electron-dark, html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"], html[data-color-mode="dark"], body[data-color-mode="dark"]) .codex-mate-provider-field input,
-      :where(html.electron-dark, body.electron-dark, html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"], html[data-color-mode="dark"], body[data-color-mode="dark"]) .codex-mate-provider-field select,
       :where(html.electron-dark, body.electron-dark, html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"], html[data-color-mode="dark"], body[data-color-mode="dark"]) .codex-mate-number-input {
         color-scheme: dark;
       }
@@ -1065,9 +824,6 @@
 
   function defaultCodexMateSettings() {
     return {
-      authEnhancementMode: "forceInject",
-      pluginEntryUnlock: true,
-      forcePluginInstall: true,
       sessionDelete: true,
       markdownExport: true,
       projectMove: true,
@@ -1077,19 +833,11 @@
   }
 
   function normalizeCodexMateSettings(settings) {
-    const hasExplicitMode = Object.prototype.hasOwnProperty.call(settings || {}, "authEnhancementMode");
-    const mode = hasExplicitMode
-      ? (settings?.authEnhancementMode === "loginPreserving" ? "loginPreserving" : "forceInject")
-      : (settings?.pluginEntryUnlock === false && settings?.forcePluginInstall === false ? "loginPreserving" : "forceInject");
-    const next = { ...defaultCodexMateSettings(), ...(settings || {}), authEnhancementMode: mode };
-    if (mode === "loginPreserving") {
-      next.pluginEntryUnlock = false;
-      next.forcePluginInstall = false;
-    } else {
-      next.pluginEntryUnlock = true;
-      next.forcePluginInstall = true;
-    }
-    return next;
+    const defaults = defaultCodexMateSettings();
+    return Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => [
+      key,
+      typeof settings?.[key] === "boolean" ? settings[key] : fallback,
+    ]));
   }
 
   function codexMateSettings() {
@@ -1111,241 +859,6 @@
       window.__codexMateThreadScrollRuntime = null;
     }
     renderCodexMateMenu();
-    scan();
-  }
-
-  function applyCodexMateAuthMode(mode) {
-    const normalized = mode === "loginPreserving" ? "loginPreserving" : mode === "forceInject" ? "forceInject" : "";
-    if (!normalized) return false;
-    const next = normalizeCodexMateSettings({ ...codexMateSettings(), authEnhancementMode: normalized });
-    localStorage.setItem(codexMateSettingsKey, JSON.stringify(next));
-    return true;
-  }
-
-  function applyCodexMateAuthModePayload(payload) {
-    return applyCodexMateAuthMode(payload?.auth_enhancement_mode || payload?.authEnhancementMode);
-  }
-
-  let codexMateAuthModeStatus = { status: "checking", message: "正在读取官方登录态保护…" };
-  let codexMateAuthModePayload = null;
-
-  function authProtectionStepState(kind, payload, currentMode) {
-    const providerMode = payload?.provider_mode?.mode || "";
-    const loginReady = payload?.login_preserving_available === true || payload?.provider_mode?.chatgpt_login_token_present === true;
-    const providerConfigReady = payload?.provider_config_ready === true || payload?.login_preserving_provider?.provider_config_ready === true || providerMode === "official" || providerMode === "mixed-api";
-    const loginProtectionReady = payload?.login_preserving_available === true;
-    if (kind === "provider") return providerConfigReady ? "ok" : "todo";
-    if (kind === "login") return loginReady ? "ok" : "todo";
-    if (kind === "entry") return currentMode === "loginPreserving" && loginProtectionReady ? "ok" : "todo";
-    return "todo";
-  }
-
-  function renderAuthModeStatus() {
-    const status = codexMateAuthModeStatus.status || "ok";
-    const payload = codexMateAuthModePayload || {};
-    const loginReady = payload.login_preserving_available === true || payload.provider_mode?.chatgpt_login_token_present === true;
-    const currentMode = codexMateSettings().authEnhancementMode;
-    document.querySelectorAll("[data-codex-mate-auth-mode-status]").forEach((node) => {
-      node.dataset.status = status;
-      node.textContent = codexMateAuthModeStatus.message || (status === "ok" ? "官方登录态保护已同步" : "官方登录态保护未同步");
-    });
-    document.querySelectorAll("[data-codex-mate-auth-summary]").forEach((node) => {
-      node.textContent = payload.summary || (status === "checking" ? "正在检测 ChatGPT 登录" : "未检测到 ChatGPT 登录");
-    });
-    document.querySelectorAll("[data-codex-mate-auth-detail]").forEach((node) => {
-      node.textContent = payload.detail || "想保留移动端、Remote 和原生入口时，先把第三方 API Key 写入 provider，再登录 ChatGPT。";
-    });
-    document.querySelectorAll("[data-codex-mate-auth-step]").forEach((node) => {
-      const kind = node.getAttribute("data-codex-mate-auth-step") || "";
-      node.dataset.state = authProtectionStepState(kind, payload, currentMode);
-    });
-    document.querySelectorAll("[data-codex-mate-auth-mode]").forEach((button) => {
-      const mode = button.getAttribute("data-codex-mate-auth-mode");
-      const waiting = status === "checking" || status === "saving";
-      const providerApiReady = payload.provider_api_ready === true || payload.login_preserving_provider?.ready === true;
-      const providerConfigReady = payload.provider_config_ready === true || payload.login_preserving_provider?.provider_config_ready === true;
-      button.disabled = waiting;
-      button.dataset.active = String(mode === currentMode);
-      button.setAttribute(
-        "title",
-        mode === "loginPreserving" && !providerApiReady
-          ? "先在供应商配置中保存第三方 API Key。"
-          : mode === "loginPreserving" && !providerConfigReady
-            ? "点击后先把第三方 API Key 写入 provider，再登录 ChatGPT。"
-          : mode === "loginPreserving" && !loginReady
-            ? "先保存 API Key，再登录 ChatGPT；登录后重新检测即可启用。"
-            : mode === "loginPreserving"
-            ? "保留 ChatGPT 登录态，让第三方 API Key 写入 provider。"
-            : "使用前端注入补齐入口，不保护官方登录态。"
-      );
-    });
-    document.querySelectorAll("[data-codex-mate-refresh-auth]").forEach((button) => {
-      const waiting = status === "checking" || status === "saving";
-      button.disabled = waiting;
-      const providerConfigReady = payload.provider_config_ready === true || payload.login_preserving_provider?.provider_config_ready === true;
-      button.textContent = waiting ? "正在检测…" : "重新检测";
-      button.setAttribute("title", loginReady ? "重新检测 ChatGPT 登录状态。" : providerConfigReady ? "登录 ChatGPT 后重新检测。" : "重新读取本机 provider 和登录状态。");
-    });
-  }
-
-  async function checkCodexMateAuthModeStatus() {
-    codexMateAuthModeStatus = { status: "checking", message: "正在读取官方登录态保护…" };
-    renderAuthModeStatus();
-    try {
-      const result = await withTimeout(postJson("/auth-enhancement-mode/status", {}), 2500, "官方登录态保护读取超时");
-      codexMateAuthModePayload = result || null;
-      if (result?.status === "failed" || !applyCodexMateAuthModePayload(result)) {
-        throw new Error(result?.message || "官方登录态保护读取失败");
-      }
-      codexMateAuthModeStatus = { status: "ok", message: result.message || "官方登录态保护已同步" };
-    } catch (error) {
-      codexMateAuthModeStatus = { status: "failed", message: bridgeErrorMessage(error, "官方登录态保护读取失败") };
-    }
-    renderCodexMateMenu();
-    renderAuthModeStatus();
-  }
-
-  async function setCodexMateAuthMode(mode) {
-    if (mode !== "loginPreserving" && mode !== "forceInject") return;
-    codexMateAuthModeStatus = { status: "saving", message: "正在切换官方登录态保护…" };
-    renderAuthModeStatus();
-    try {
-      const result = await withTimeout(postJson("/auth-enhancement-mode/set", { mode }), 8000, "官方登录态保护切换超时");
-      codexMateAuthModePayload = result || null;
-      if (result?.status === "failed" || !applyCodexMateAuthModePayload(result)) {
-        throw new Error(result?.message || "官方登录态保护切换失败");
-      }
-      codexMateAuthModeStatus = { status: "ok", message: result.message || "官方登录态保护已切换" };
-      showToast(result.message || "官方登录态保护已切换", null);
-    } catch (error) {
-      codexMateAuthModeStatus = { status: "failed", message: bridgeErrorMessage(error, "官方登录态保护切换失败") };
-      showToast(codexMateAuthModeStatus.message, null);
-    }
-    renderCodexMateMenu();
-    renderAuthModeStatus();
-    scan();
-  }
-
-  let codexMateProviderProfileStatus = { status: "checking", message: "正在读取供应商配置…" };
-  let codexMateProviderProfilePayload = null;
-  let codexMateProviderProfileDirty = false;
-
-  function providerProfileDefaults() {
-    return {
-      mode: "mixed-api",
-      provider: "codex-mate",
-      base_url: "",
-      model: "",
-      wire_api: "responses",
-      api_key_present: false,
-    };
-  }
-
-  function currentProviderProfile() {
-    return { ...providerProfileDefaults(), ...(codexMateProviderProfilePayload?.profile || {}) };
-  }
-
-  function activeProviderMode() {
-    const active = document.querySelector("[data-codex-mate-provider-mode][data-active='true']");
-    return active?.getAttribute("data-codex-mate-provider-mode") || currentProviderProfile().mode || "mixed-api";
-  }
-
-  function providerFieldValue(field) {
-    const input = document.querySelector(`[data-codex-mate-provider-field="${field}"]`);
-    return input?.value?.trim?.() || "";
-  }
-
-  function setProviderFieldValue(field, value) {
-    const input = document.querySelector(`[data-codex-mate-provider-field="${field}"]`);
-    if (input && document.activeElement !== input) input.value = value || "";
-  }
-
-  function fillProviderProfileForm(profile) {
-    const next = { ...providerProfileDefaults(), ...(profile || {}) };
-    document.querySelectorAll("[data-codex-mate-provider-mode]").forEach((button) => {
-      button.dataset.active = String(button.getAttribute("data-codex-mate-provider-mode") === next.mode);
-    });
-    setProviderFieldValue("provider", next.provider);
-    setProviderFieldValue("base_url", next.base_url);
-    setProviderFieldValue("model", next.model);
-    setProviderFieldValue("wire_api", next.wire_api || "responses");
-    const keyInput = document.querySelector('[data-codex-mate-provider-field="api_key"]');
-    if (keyInput && document.activeElement !== keyInput) {
-      keyInput.value = "";
-      keyInput.placeholder = next.api_key_present ? "已保存，留空继续使用" : "粘贴 API Key";
-    }
-  }
-
-  function renderProviderProfileStatus() {
-    const status = codexMateProviderProfileStatus.status || "ok";
-    const mode = activeProviderMode();
-    document.querySelectorAll("[data-codex-mate-provider-status]").forEach((node) => {
-      node.dataset.status = status;
-      node.textContent = codexMateProviderProfileStatus.message || "供应商配置已同步";
-    });
-    document.querySelectorAll("[data-codex-mate-provider-mode]").forEach((button) => {
-      button.disabled = status === "checking" || status === "saving";
-      button.dataset.active = String(button.getAttribute("data-codex-mate-provider-mode") === mode);
-    });
-    document.querySelectorAll("[data-codex-mate-provider-apply]").forEach((button) => {
-      button.disabled = status === "checking" || status === "saving";
-    });
-    document.querySelectorAll(".codex-mate-provider-field").forEach((field) => {
-      const input = field.querySelector("[data-codex-mate-provider-field]");
-      const disabled = mode === "official" && !!input;
-      field.dataset.disabled = String(disabled);
-      if (input) input.disabled = disabled || status === "checking" || status === "saving";
-    });
-  }
-
-  function readProviderProfileForm() {
-    return {
-      mode: activeProviderMode(),
-      provider: providerFieldValue("provider"),
-      base_url: providerFieldValue("base_url"),
-      api_key: providerFieldValue("api_key"),
-      model: providerFieldValue("model"),
-      wire_api: providerFieldValue("wire_api") || "responses",
-    };
-  }
-
-  async function checkCodexMateProviderProfileStatus() {
-    codexMateProviderProfileStatus = { status: "checking", message: "正在读取供应商配置…" };
-    renderProviderProfileStatus();
-    try {
-      const result = await withTimeout(postJson("/provider-profile/status", {}), 2500, "供应商配置读取超时");
-      if (result?.status === "failed") throw new Error(result.message || "供应商配置读取失败");
-      codexMateProviderProfilePayload = result || null;
-      codexMateProviderProfileStatus = { status: "ok", message: result?.message || "供应商配置已同步" };
-      if (!codexMateProviderProfileDirty) fillProviderProfileForm(result?.profile);
-    } catch (error) {
-      codexMateProviderProfileStatus = { status: "failed", message: bridgeErrorMessage(error, "供应商配置读取失败") };
-    }
-    renderProviderProfileStatus();
-  }
-
-  async function applyCodexMateProviderProfile() {
-    const profile = readProviderProfileForm();
-    codexMateProviderProfileStatus = { status: "saving", message: "正在切换供应商…" };
-    renderProviderProfileStatus();
-    try {
-      const result = await withTimeout(postJson("/provider-profile/apply", { profile }), 10000, "供应商切换超时");
-      codexMateProviderProfilePayload = result || null;
-      if (result?.status === "failed") throw new Error(result?.message || "供应商切换失败");
-      codexMateProviderProfileDirty = false;
-      applyCodexMateAuthModePayload(result);
-      codexMateAuthModePayload = result || codexMateAuthModePayload;
-      codexMateAuthModeStatus = { status: "ok", message: result?.message || "官方登录态保护已同步" };
-      codexMateProviderProfileStatus = { status: "ok", message: result?.message || "供应商已切换" };
-      fillProviderProfileForm(result?.profile);
-      showToast(result?.message || "供应商已切换", null);
-    } catch (error) {
-      codexMateProviderProfileStatus = { status: "failed", message: bridgeErrorMessage(error, "供应商切换失败") };
-      showToast(codexMateProviderProfileStatus.message, null);
-    }
-    renderCodexMateMenu();
-    renderAuthModeStatus();
-    renderProviderProfileStatus();
     scan();
   }
 
@@ -1648,7 +1161,6 @@
 
   function bridgeFallbackTimeoutMs(path) {
     if (path === "/backend/status") return 700;
-    if (path === "/provider-profile/status" || path === "/auth-enhancement-mode/status") return 1200;
     if (path === "/model-router/providers") return 1200;
     if (path === "/model-router/provider/discover") return 30000;
     if (path.startsWith("/model-router/provider/")) return 10000;
@@ -1697,9 +1209,6 @@
       const key = button.getAttribute("data-codex-mate-setting");
       button.dataset.enabled = String(!!settings[key]);
     });
-    document.querySelectorAll("[data-codex-mate-auth-mode]").forEach((button) => {
-      button.dataset.active = String(button.getAttribute("data-codex-mate-auth-mode") === settings.authEnhancementMode);
-    });
   }
 
   function setCodexMateActiveTab(tab) {
@@ -1720,7 +1229,6 @@
   function openCodexMateModal() {
     document.querySelectorAll(".codex-mate-modal-overlay").forEach((node) => node.remove());
     document.querySelectorAll('[data-codex-mate-dialog="true"]').forEach((node) => node.remove());
-    codexMateProviderProfileDirty = false;
     const settings = codexMateSettings();
     const overlay = document.createElement("div");
     overlay.className = "codex-mate-modal-overlay";
@@ -1737,30 +1245,6 @@
             <button type="button" class="codex-mate-tab" data-codex-mate-tab="system" data-active="false" aria-selected="false">系统工具</button>
           </div>
           <div class="codex-mate-tab-panel" data-codex-mate-tab-panel="connect">
-            <div class="codex-mate-mode-row">
-              <div class="codex-mate-mode-header">
-                <div class="codex-mate-mode-title">官方登录态保护</div>
-                <div class="codex-mate-mode-description">想保留移动端、Remote 和原生入口时，先看这里。</div>
-              </div>
-              <div class="codex-mate-auth-card">
-                <div>
-                  <div class="codex-mate-row-title">当前状态</div>
-                  <div class="codex-mate-auth-summary" data-codex-mate-auth-summary="true">正在检测 ChatGPT 登录</div>
-                  <div class="codex-mate-auth-detail" data-codex-mate-auth-detail="true">先把第三方 API Key 写入 provider，再登录 ChatGPT。</div>
-                </div>
-                <button type="button" class="codex-mate-action-button" data-codex-mate-refresh-auth="true">重新检测</button>
-              </div>
-              <div class="codex-mate-auth-steps" aria-label="官方登录态保护步骤">
-                <div class="codex-mate-auth-step" data-codex-mate-auth-step="provider"><strong>1. 第三方 API</strong>API Key 已写入 provider</div>
-                <div class="codex-mate-auth-step" data-codex-mate-auth-step="login"><strong>2. 官方账号</strong>Codex 已登录 ChatGPT</div>
-                <div class="codex-mate-auth-step" data-codex-mate-auth-step="entry"><strong>3. 原生入口</strong>移动端和 Remote 优先可用</div>
-              </div>
-              <div class="codex-mate-mode-switch" role="group" aria-label="官方登录态保护">
-                <button type="button" class="codex-mate-mode-option" data-codex-mate-auth-mode="loginPreserving"><strong>保护官方登录</strong><span>保留 ChatGPT 登录，第三方 API Key 只写 provider。</span></button>
-                <button type="button" class="codex-mate-mode-option" data-codex-mate-auth-mode="forceInject"><strong>仅使用兼容模式</strong><span>只补齐入口，不保留移动端或 Remote。</span></button>
-              </div>
-              <div class="codex-mate-mode-status" data-codex-mate-auth-mode-status="true" data-status="checking">正在读取官方登录态保护…</div>
-            </div>
             <div class="codex-mate-mode-row">
               <div class="codex-mate-mode-header">
                 <div class="codex-mate-mode-title">第三方模型供应商</div>
@@ -1795,35 +1279,6 @@
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="codex-mate-mode-row">
-              <div class="codex-mate-mode-header">
-                <div class="codex-mate-mode-title">手动供应商配置</div>
-                <div class="codex-mate-mode-description">只有需要手填 API 时再展开。</div>
-              </div>
-              <details class="codex-mate-provider-details">
-                <summary>展开手动配置</summary>
-                <div class="codex-mate-provider-details-body">
-                  <div class="codex-mate-provider-form">
-                    <div class="codex-mate-provider-modes" role="group" aria-label="供应商模式">
-                      <button type="button" class="codex-mate-provider-mode" data-codex-mate-provider-mode="official">官方登录<br><span>不写 API Key</span></button>
-                      <button type="button" class="codex-mate-provider-mode" data-codex-mate-provider-mode="mixed-api">官方登录 + 第三方 API<br><span>保留移动端/Remote</span></button>
-                      <button type="button" class="codex-mate-provider-mode" data-codex-mate-provider-mode="pure-api">纯 API<br><span>写入 auth.json</span></button>
-                    </div>
-                    <div class="codex-mate-provider-grid">
-                      <label class="codex-mate-provider-field"><span>Provider 名称</span><input data-codex-mate-provider-field="provider" autocomplete="off" spellcheck="false" value="codex-mate"></label>
-                      <label class="codex-mate-provider-field"><span>Model</span><input data-codex-mate-provider-field="model" autocomplete="off" spellcheck="false" placeholder="例如 gpt-5.5"></label>
-                      <label class="codex-mate-provider-field"><span>Base URL</span><input data-codex-mate-provider-field="base_url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1"></label>
-                      <label class="codex-mate-provider-field"><span>API Key</span><input data-codex-mate-provider-field="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key"></label>
-                      <label class="codex-mate-provider-field"><span>Wire API</span><select data-codex-mate-provider-field="wire_api"><option value="responses">responses</option><option value="chat">chat</option></select></label>
-                    </div>
-                    <div class="codex-mate-provider-footer">
-                      <div class="codex-mate-provider-status" data-codex-mate-provider-status="true" data-status="checking">正在读取供应商配置…</div>
-                      <button type="button" class="codex-mate-action-button" data-codex-mate-provider-apply="true">切换供应商</button>
-                    </div>
-                  </div>
-                </div>
-              </details>
             </div>
           </div>
           <div class="codex-mate-tab-panel" data-codex-mate-tab-panel="features" hidden>
@@ -1902,20 +1357,6 @@
         setCodexMateActiveTab(tabButton.getAttribute("data-codex-mate-tab"));
         return;
       }
-      const providerModeButton = closestElement(event.target, "[data-codex-mate-provider-mode]");
-      if (providerModeButton) {
-        codexMateProviderProfileDirty = true;
-        document.querySelectorAll("[data-codex-mate-provider-mode]").forEach((button) => {
-          button.dataset.active = String(button === providerModeButton);
-        });
-        renderProviderProfileStatus();
-        return;
-      }
-      const providerApplyButton = closestElement(event.target, "[data-codex-mate-provider-apply]");
-      if (providerApplyButton) {
-        void applyCodexMateProviderProfile();
-        return;
-      }
       const routerProviderRefreshButton = closestElement(event.target, "[data-codex-mate-router-provider-refresh]");
       if (routerProviderRefreshButton) {
         void checkCodexMateRouterProviders();
@@ -1952,28 +1393,10 @@
         void deleteCodexMateRouterProvider(routerProviderDeleteButton.getAttribute("data-codex-mate-router-provider-delete") || "");
         return;
       }
-      const refreshAuthButton = closestElement(event.target, "[data-codex-mate-refresh-auth]");
-      if (refreshAuthButton) {
-        void checkCodexMateAuthModeStatus();
-        return;
-      }
-      const authModeButton = closestElement(event.target, "[data-codex-mate-auth-mode]");
-      if (authModeButton) {
-        void setCodexMateAuthMode(authModeButton.getAttribute("data-codex-mate-auth-mode"));
-        return;
-      }
       const toggle = closestElement(event.target, "[data-codex-mate-setting]");
       if (!toggle) return;
       const key = toggle.getAttribute("data-codex-mate-setting");
       setCodexMateSetting(key, !codexMateSettings()[key]);
-    }, true);
-    overlay.addEventListener("input", (event) => {
-      if (!closestElement(event.target, "[data-codex-mate-provider-field]")) return;
-      codexMateProviderProfileDirty = true;
-    }, true);
-    overlay.addEventListener("change", (event) => {
-      if (!closestElement(event.target, "[data-codex-mate-provider-field]")) return;
-      codexMateProviderProfileDirty = true;
     }, true);
     overlay.querySelector(".codex-mate-modal-close")?.addEventListener("click", (event) => {
       event.preventDefault();
@@ -1987,14 +1410,10 @@
     overlay.querySelector(".codex-mate-modal-close")?.focus?.({ preventScroll: true });
     setCodexMateActiveTab("connect");
     renderCodexMateMenu();
-    renderAuthModeStatus();
-    renderProviderProfileStatus();
     newRouterProviderForm();
     renderRouterProviders();
     renderBackendStatus();
-    void checkCodexMateProviderProfileStatus();
     void checkCodexMateRouterProviders();
-    void checkCodexMateAuthModeStatus();
     void checkBackendStatus();
   }
 
@@ -2158,157 +1577,6 @@
     removeDuplicateCodexMateMenus(menu);
   }
 
-  function reactFiberFrom(element) {
-    const fiberKey = Object.keys(element).find((key) => key.startsWith("__reactFiber"));
-    return fiberKey ? element[fiberKey] : null;
-  }
-
-  function authContextValueFrom(element) {
-    for (let fiber = reactFiberFrom(element); fiber; fiber = fiber.return) {
-      for (const value of [fiber.memoizedProps?.value, fiber.pendingProps?.value]) {
-        if (value && typeof value === "object" && typeof value.setAuthMethod === "function" && "authMethod" in value) {
-          return value;
-        }
-      }
-    }
-    return null;
-  }
-
-  function spoofChatGPTAuthMethod(element) {
-    const auth = authContextValueFrom(element);
-    if (!auth || auth.authMethod === "chatgpt") return false;
-    auth.setAuthMethod("chatgpt");
-    return true;
-  }
-
-  function spoofChatGPTAuthContexts() {
-    if (!codexMateSettings().pluginEntryUnlock) return 0;
-    const candidates = [
-      document.documentElement,
-      document.body,
-      ...document.querySelectorAll('nav[role="navigation"], main, button, [role="button"]'),
-    ].filter(Boolean);
-    const seen = new Set();
-    let updated = 0;
-    candidates.forEach((element) => {
-      const auth = authContextValueFrom(element);
-      if (!auth || seen.has(auth)) return;
-      seen.add(auth);
-      if (auth.authMethod === "chatgpt") return;
-      auth.setAuthMethod("chatgpt");
-      updated += 1;
-    });
-    return updated;
-  }
-
-  function preparePluginRuntimeUnlock() {
-    if (!codexMateSettings().pluginEntryUnlock) return;
-    spoofChatGPTAuthContexts();
-    refreshPluginRuntimeUnlock();
-    schedulePluginRuntimeUnlockRefresh();
-  }
-
-  function pluginEntryButton() {
-    return document.querySelector('nav[role="navigation"] button.h-token-nav-row.w-full svg path[d^="M7.94562 14.0277"]')?.closest("button");
-  }
-
-  function labelUnlockedPluginEntry(button) {
-    const labelTextNode = Array.from(button.querySelectorAll("span, div")).reverse()
-      .flatMap((node) => Array.from(node.childNodes))
-      .find((node) => node.nodeType === 3 && /^(插件|Plugins)( - 已解锁| - Unlocked)?$/i.test((node.nodeValue || "").trim()));
-    if (!labelTextNode) return;
-    const current = (labelTextNode.nodeValue || "").trim();
-    labelTextNode.nodeValue = /^Plugins/i.test(current) ? "Plugins - Unlocked" : "插件 - 已解锁";
-  }
-
-  function enablePluginEntry() {
-    if (codexMateAuthModeStatus.status === "checking" || codexMateAuthModeStatus.status === "saving") return;
-    if (!codexMateSettings().pluginEntryUnlock) return;
-    const pluginButton = pluginEntryButton();
-    if (!pluginButton) return;
-    preparePluginRuntimeUnlock();
-    pluginButton.disabled = false;
-    pluginButton.removeAttribute("disabled");
-    pluginButton.style.display = "";
-    pluginButton.querySelectorAll("*").forEach((node) => {
-      node.style.display = "";
-    });
-    labelUnlockedPluginEntry(pluginButton);
-    const reactPropsKey = Object.keys(pluginButton).find((key) => key.startsWith("__reactProps"));
-    if (reactPropsKey) {
-      pluginButton[reactPropsKey].disabled = false;
-    }
-    if (pluginButton.dataset.codexPluginEnabled === "true" && pluginButton.dataset.codexPluginEnabledVersion === codexMatePluginListPatchVersion) return;
-    pluginButton.dataset.codexPluginEnabled = "true";
-    pluginButton.dataset.codexPluginEnabledVersion = codexMatePluginListPatchVersion;
-    pluginButton.addEventListener("click", () => {
-      preparePluginRuntimeUnlock();
-    }, true);
-  }
-
-  function pluginGateOverrides() {
-    return new Map([
-      ["410065390", true],
-      ["browser_use_external", true],
-      ["4218407052", true],
-    ]);
-  }
-
-  function statsigClients() {
-    const root = window.__STATSIG__ || globalThis.__STATSIG__;
-    if (!root || typeof root !== "object") return [];
-    const clients = [root.firstInstance, typeof root.instance === "function" ? root.instance() : null];
-    if (root.instances && typeof root.instances === "object") clients.push(...Object.values(root.instances));
-    return clients.filter((client, index, array) => client && typeof client === "object" && array.indexOf(client) === index);
-  }
-
-  function installChromePluginGateOverride() {
-    if (!codexMateSettings().pluginEntryUnlock) return;
-    const gateOverrides = pluginGateOverrides();
-    statsigClients().forEach((client) => {
-      installCodexMateVersionGuard(client, "__codexMateChromeGateVersion");
-      if (client.__codexMateChromeGateVersion === codexMateChromeGateVersion) return;
-      const originalCheckGate = typeof client.checkGate === "function" ? client.checkGate.bind(client) : null;
-      const originalGetFeatureGate = typeof client.getFeatureGate === "function" ? client.getFeatureGate.bind(client) : null;
-      const gateOverride = (name) => gateOverrides.get(String(name || "").trim());
-      if (originalCheckGate) {
-        client.checkGate = (name, ...args) => {
-          const override = gateOverride(name);
-          return typeof override === "boolean" ? override : originalCheckGate(name, ...args);
-        };
-      }
-      if (originalGetFeatureGate) {
-        client.getFeatureGate = (name, ...args) => {
-          const gate = originalGetFeatureGate(name, ...args);
-          const override = gateOverride(name);
-          if (typeof override !== "boolean") return gate;
-          if (!gate || typeof gate !== "object") {
-            return { name, value: override, ruleID: "codex-mate-force-enabled" };
-          }
-          return { ...gate, value: override, ruleID: gate.ruleID || "codex-mate-force-enabled" };
-        };
-      }
-      client.__codexMateChromeGateVersion = codexMateChromeGateVersion;
-    });
-    window.__codexMateChromeGateOverride = { installedAt: Date.now(), version: codexMateChromeGateVersion };
-  }
-
-  function refreshPluginRuntimeUnlock() {
-    window.__codexMatePluginRuntimeRefreshVersion = codexMatePluginListPatchVersion;
-    window.__codexMatePluginRuntimeRefreshCount = (Number(window.__codexMatePluginRuntimeRefreshCount) || 0) + 1;
-    installChromePluginGateOverride();
-    installPluginMarketplaceDefaultPatch();
-    installPluginBuildFlavorFilterPatch();
-    installPluginListMarketplacePatch();
-  }
-
-  function schedulePluginRuntimeUnlockRefresh() {
-    (window.__codexMatePluginRuntimeRefreshTimers || []).forEach((timer) => clearTimeout(timer));
-    window.__codexMatePluginRuntimeRefreshTimers = [120, 420, 900, 1800, 3200].map((delay) => setTimeout(() => {
-      refreshPluginRuntimeUnlock();
-    }, delay));
-  }
-
   function codexAppAssetUrl(namePart) {
     const urls = [
       ...Array.from(document.scripts || []).map((script) => script.src),
@@ -2333,173 +1601,13 @@
     return await codexMateModulePromises.get(namePart);
   }
 
-  function pluginMarketplaceText(value) {
-    return String(value || "").replace(/\s+/g, " ").trim();
-  }
-
-  function pluginMarketplaceValue(optionOrValue) {
-    if (optionOrValue && typeof optionOrValue === "object") return pluginMarketplaceText(optionOrValue.value);
-    return pluginMarketplaceText(optionOrValue);
-  }
-
-  function isBundledPluginMarketplaceValue(value) {
-    const current = pluginMarketplaceValue(value).toLowerCase();
-    return current === "openai-bundled"
-      || current === "openai-bundled-remote"
-      || current.includes("/bundled-marketplaces/openai-bundled/");
-  }
-
-  function isOfficialPluginMarketplaceValue(value) {
-    const current = pluginMarketplaceValue(value).toLowerCase();
-    if (!current) return false;
-    return current === "openai-curated"
-      || current === "openai-curated-remote"
-      || (current.includes("/.codex/.tmp/plugins/.agents/plugins/marketplace.json") && !current.includes("/bundled-marketplaces/"));
-  }
-
-  function isRoleSpecificPluginMarketplaceValue(value) {
-    const current = pluginMarketplaceValue(value).toLowerCase();
-    if (!current) return false;
-    return codexMateRoleSpecificMarketplaceNames.has(current)
-      || current.includes("/.codex/.tmp/role-specific-plugins/.agents/plugins/marketplace.json");
-  }
-
-  function isOfficialPluginMarketplaceOption(option) {
-    if (!option || typeof option !== "object") return false;
-    const label = pluginMarketplaceText(option.label);
-    return isOfficialPluginMarketplaceValue(option.value)
-      || /^Built by OpenAI$/i.test(label)
-      || /^OpenAI Curated$/i.test(label)
-      || /^Codex Official$/i.test(label)
-      || /^官方插件$/i.test(label);
-  }
-
-  function isBundledPluginMarketplaceOption(option) {
-    if (!option || typeof option !== "object") return false;
-    const label = pluginMarketplaceText(option.label);
-    return isBundledPluginMarketplaceValue(option.value) || /^OpenAI Bundled$/i.test(label);
-  }
-
-  function officialPluginMarketplaceOption(options) {
-    return Array.isArray(options) ? options.find(isOfficialPluginMarketplaceOption) || null : null;
-  }
-
-  function shouldPreferOfficialPluginMarketplaceValue(value, options) {
-    if (value == null || pluginMarketplaceValue(value) === "") return true;
-    if (isBundledPluginMarketplaceValue(value)) return true;
-    if (!Array.isArray(options)) return false;
-    return !options.some((option) => pluginMarketplaceValue(option.value) === pluginMarketplaceValue(value));
-  }
-
-  function dedupePluginMarketplaceOptions(options) {
-    const seen = new Set();
-    return options.filter((option) => {
-      const value = pluginMarketplaceValue(option?.value);
-      if (!value || seen.has(value)) return false;
-      seen.add(value);
-      return true;
-    });
-  }
-
-  function normalizePluginMarketplaceControlsProps(props) {
-    if (!props || typeof props !== "object" || Array.isArray(props)) return props;
-    if (!Array.isArray(props.marketplaceFilterOptions) || !Array.isArray(props.primaryMarketplaceTabs)) return props;
-    if (!Object.prototype.hasOwnProperty.call(props, "selectedMarketplaceFilterValue")) return props;
-    const official = officialPluginMarketplaceOption(props.marketplaceFilterOptions);
-    if (!official) return props;
-    const officialValue = pluginMarketplaceValue(official.value);
-    if (!officialValue) return props;
-    let changed = false;
-    const next = { ...props };
-    if (shouldPreferOfficialPluginMarketplaceValue(props.selectedMarketplaceFilterValue, props.marketplaceFilterOptions)) {
-      next.selectedMarketplaceFilterValue = officialValue;
-      changed = true;
-    }
-    const normalizedTabs = props.primaryMarketplaceTabs.map((tab) => {
-      if (!isBundledPluginMarketplaceOption(tab)) return tab;
-      changed = true;
-      return {
-        ...tab,
-        value: officialValue,
-        subLabel: official.subLabel ?? tab.subLabel ?? null,
-      };
-    });
-    const dedupedTabs = dedupePluginMarketplaceOptions(normalizedTabs);
-    if (dedupedTabs.length !== normalizedTabs.length) changed = true;
-    if (changed) {
-      next.primaryMarketplaceTabs = dedupedTabs;
-      window.__codexMatePluginMarketplaceDefaultsPatchedAt = Date.now();
-      window.__codexMatePluginMarketplaceDefaultsPatchCount = (Number(window.__codexMatePluginMarketplaceDefaultsPatchCount) || 0) + 1;
-    }
-    return changed ? next : props;
-  }
-
-  function patchJsxRuntimePluginMarketplaceDefaults(runtime) {
-    if (!runtime || typeof runtime !== "object" || typeof runtime.jsx !== "function" || typeof runtime.jsxs !== "function") return false;
-    if (runtime.__codexMatePluginMarketplaceDefaultPatchVersion === codexMatePluginMarketplaceDefaultPatchVersion) return true;
-    const originalJsx = runtime.__codexMatePluginMarketplaceDefaultOriginalJsx || runtime.jsx;
-    const originalJsxs = runtime.__codexMatePluginMarketplaceDefaultOriginalJsxs || runtime.jsxs;
-    runtime.__codexMatePluginMarketplaceDefaultOriginalJsx = originalJsx;
-    runtime.__codexMatePluginMarketplaceDefaultOriginalJsxs = originalJsxs;
-    runtime.jsx = function codexMatePluginMarketplaceDefaultJsx(type, props, key) {
-      return originalJsx.call(this, type, normalizePluginMarketplaceControlsProps(props), key);
-    };
-    runtime.jsxs = function codexMatePluginMarketplaceDefaultJsxs(type, props, key) {
-      return originalJsxs.call(this, type, normalizePluginMarketplaceControlsProps(props), key);
-    };
-    runtime.__codexMatePluginMarketplaceDefaultPatchVersion = codexMatePluginMarketplaceDefaultPatchVersion;
-    return true;
-  }
-
-  function jsxRuntimeCandidates(module) {
-    const values = Object.values(module || {});
-    return values.flatMap((value) => {
-      if (value && typeof value === "object") return [value];
-      if (typeof value !== "function") return [];
-      try {
-        const result = value();
-        return result && typeof result === "object" ? [result] : [];
-      } catch {
-        return [];
-      }
-    });
-  }
-
-  function installPluginMarketplaceDefaultPatch() {
-    if (!codexMateSettings().pluginEntryUnlock) return;
-    if (window.__codexMatePluginMarketplaceDefaultPatch === codexMatePluginMarketplaceDefaultPatchVersion) return;
-    const patch = async () => {
-      try {
-        const module = await loadCodexAppModule("jsx-runtime-");
-        const patched = jsxRuntimeCandidates(module).filter(patchJsxRuntimePluginMarketplaceDefaults).length;
-        if (patched > 0) {
-          window.__codexMatePluginMarketplaceDefaultPatch = codexMatePluginMarketplaceDefaultPatchVersion;
-        }
-      } catch (error) {
-        window.__codexMatePluginListPatchFailures = window.__codexMatePluginListPatchFailures || [];
-        window.__codexMatePluginListPatchFailures.push(String(error?.stack || error));
-      }
-    };
-    void patch();
-  }
-
-  function pluginListRequestMethod(method, params) {
+  function appServerRequestMethod(method, params) {
     if (method === "send-cli-request-for-host" && params?.method) return String(params.method || "");
     return String(method || "");
   }
 
-  function isPluginListRequest(method, params) {
-    const normalized = pluginListRequestMethod(method, params);
-    return normalized === "plugin/list" || normalized === "list-plugins" || normalized === "listPlugins";
-  }
-
-  function isPluginInstallRequest(method, params) {
-    const normalized = pluginListRequestMethod(method, params);
-    return normalized === "install-plugin" || normalized === "plugin/install" || normalized === "installPlugin";
-  }
-
   function isThreadListRequest(method, params) {
-    return pluginListRequestMethod(method, params) === "thread/list";
+    return appServerRequestMethod(method, params) === "thread/list";
   }
 
   function patchThreadListRequestParams(method, params) {
@@ -2514,480 +1622,44 @@
     return { ...(params || {}), modelProviders: [] };
   }
 
-  function rememberPluginRequest(method, params, patchedParams = null) {
-    const summary = `${String(method || "")} ${String(pluginListRequestMethod(method, params) || "")} ${JSON.stringify(params || {}).slice(0, 700)}`;
-    if (!/plugin|marketplace|market|list/i.test(summary)) return;
-    window.__codexMatePluginRequestLog = window.__codexMatePluginRequestLog || [];
-    window.__codexMatePluginRequestLog.push({
-      at: Date.now(),
-      method: String(method || ""),
-      normalized: pluginListRequestMethod(method, params),
-      params: JSON.stringify(params || {}).slice(0, 1200),
-      patchedParams: patchedParams ? JSON.stringify(patchedParams || {}).slice(0, 1200) : "",
-    });
-    window.__codexMatePluginRequestLog = window.__codexMatePluginRequestLog.slice(-25);
-  }
-
-  function recordCodexMatePluginDiagnostic(event, payload = {}) {
-    window.__codexMatePluginDiagnostics = window.__codexMatePluginDiagnostics || [];
-    window.__codexMatePluginDiagnostics.push({
-      at: Date.now(),
-      event,
-      payload,
-    });
-    window.__codexMatePluginDiagnostics = window.__codexMatePluginDiagnostics.slice(-80);
-  }
-
-  function pluginMarketplaceAliasForName(name) {
-    if (name === "openai-bundled") return "";
-    if (name === "openai-curated") return "codex-mate-openai-curated";
-    if (name === "openai-curated-remote") return "codex-mate-openai-curated";
-    if (name === "codex-mate-curated") return "codex-mate-openai-curated";
-    if (name === "openai-primary-runtime") return "codex-mate-openai-primary-runtime";
-    if (name === "role-specific-plugins") return "codex-mate-role-specific-plugins";
-    return "";
-  }
-
-  function displayNameForPluginMarketplaceName(name, fallback) {
-    if (name === "openai-bundled") return "OpenAI Bundled";
-    if (name === "openai-curated" || name === "openai-curated-remote" || name === "codex-mate-curated" || name === "codex-mate-openai-curated") return "Built by OpenAI";
-    if (name === "openai-primary-runtime" || name === "codex-mate-openai-primary-runtime") return "OpenAI Runtime";
-    if (name === "role-specific-plugins" || name === "codex-mate-role-specific-plugins") return "Role-Specific Plugins";
-    return fallback;
-  }
-
-  function restorePluginMarketplaceName(name) {
-    if (name === "codex-mate-openai-curated") return "openai-curated";
-    if (name === "codex-mate-openai-primary-runtime") return "openai-primary-runtime";
-    if (name === "codex-mate-role-specific-plugins") return "role-specific-plugins";
-    if (name === "remote:codex-mate-openai-curated") return "remote:openai-curated";
-    if (name === "remote:codex-mate-openai-primary-runtime") return "remote:openai-primary-runtime";
-    if (name === "remote:codex-mate-role-specific-plugins") return "remote:role-specific-plugins";
-    return name;
-  }
-
-  function codexMatePluginOfficialMarketplaceName(name) {
-    const restored = restorePluginMarketplaceName(String(name || ""));
-    const normalized = restored.startsWith("remote:") ? restored.slice("remote:".length) : restored;
-    return normalized === "openai-bundled"
-      || normalized === "openai-curated"
-      || normalized === "openai-curated-remote"
-      || normalized === "codex-mate-curated"
-      || normalized === "openai-primary-runtime"
-      || normalized === "role-specific-plugins";
-  }
-
-  function normalizedCuratedPluginMarketplaceName(name, marketplacePath = "", displayName = "") {
-    const current = String(name || "").trim();
-    if (codexMateCuratedMarketplaceNames.has(current)) return "openai-curated";
-    if (codexMateRoleSpecificMarketplaceNames.has(current)) return "role-specific-plugins";
-    if (current === "codex-mate-openai-curated") return "openai-curated";
-    if (current === "codex-mate-openai-primary-runtime") return "openai-primary-runtime";
-    if (current === "codex-mate-role-specific-plugins") return "role-specific-plugins";
-    if (isOfficialPluginMarketplaceValue(marketplacePath)) return "openai-curated";
-    if (isRoleSpecificPluginMarketplaceValue(marketplacePath)) return "role-specific-plugins";
-    if (/^(Codex Official|OpenAI Curated|Built by OpenAI)$/i.test(pluginMarketplaceText(displayName))) {
-      return "openai-curated";
-    }
-    if (/^Role-Specific Plugins$/i.test(pluginMarketplaceText(displayName))) {
-      return "role-specific-plugins";
-    }
-    return current;
-  }
-
-  function patchPluginListRequestParams(method, params) {
-    if (method !== "plugin/list" && method !== "list-plugins" && method !== "listPlugins") return params;
-    if (!params || typeof params !== "object" || Array.isArray(params)) return params;
-    const hadMarketplaceKinds = Object.prototype.hasOwnProperty.call(params, "marketplaceKinds");
-    let changed = false;
-    const next = { ...params };
-    if (hadMarketplaceKinds) {
-      delete next.marketplaceKinds;
-      changed = true;
-    }
-    ["params", "payload", "arguments", "request"].forEach((key) => {
-      const value = next[key];
-      if (!value || typeof value !== "object" || Array.isArray(value)) return;
-      const patched = patchPluginListRequestParams(method, value);
-      if (patched !== value) {
-        next[key] = patched;
-        changed = true;
-      }
-    });
-    recordCodexMatePluginDiagnostic("plugin_marketplace_request_expanded", {
-      hadMarketplaceKinds,
-      cwdCount: Array.isArray(next.cwds) ? next.cwds.length : 0,
-    });
-    return changed ? next : params;
-  }
-
-  function cloneCuratedMarketplaceForDisplay(marketplace) {
-    if (!marketplace || typeof marketplace !== "object") return marketplace;
-    const name = String(marketplace.name || "");
-    const alias = pluginMarketplaceAliasForName(name);
-    const nextName = alias || name;
-    const displayName = displayNameForPluginMarketplaceName(nextName, marketplace.displayName || marketplace.title || marketplace.label || marketplace.interface?.displayName || nextName);
-    if (nextName === name && displayName === (marketplace.displayName || marketplace.title || marketplace.label || marketplace.interface?.displayName || name)) return marketplace;
-    const interfaceValue = marketplace.interface && typeof marketplace.interface === "object" ? marketplace.interface : {};
-    return {
-      ...marketplace,
-      name: nextName,
-      displayName,
-      title: displayName,
-      label: displayName,
-      interface: {
-        ...interfaceValue,
-        displayName,
-        name: displayName,
-        title: displayName,
-        label: displayName,
-      },
-      plugins: Array.isArray(marketplace.plugins)
-        ? marketplace.plugins.map((plugin) => ({ ...plugin }))
-        : marketplace.plugins,
-    };
-  }
-
-  function cloneCuratedPluginForDisplay(plugin) {
-    if (!plugin || typeof plugin !== "object") return plugin;
-    const marketplaceName = String(plugin.marketplaceName || "");
-    const restoredName = restorePluginMarketplaceName(marketplaceName);
-    const alias = pluginMarketplaceAliasForName(restoredName);
-    const normalizedName = alias || normalizedCuratedPluginMarketplaceName(
-      restoredName,
-      plugin.marketplacePath,
-      plugin.marketplaceDisplayName,
-    );
-    const displayName = displayNameForPluginMarketplaceName(normalizedName, plugin.marketplaceDisplayName || plugin.marketplaceTitle || plugin.marketplaceLabel || normalizedName);
-    if (normalizedName === marketplaceName && displayName === (plugin.marketplaceDisplayName || plugin.marketplaceTitle || plugin.marketplaceLabel || marketplaceName)) return plugin;
-    return {
-      ...plugin,
-      marketplaceName: normalizedName,
-      marketplaceDisplayName: displayName,
-    };
-  }
-
-  function isCodexMatePluginBuildFlavorFilter(callback, sample) {
-    if (!Array.isArray(sample) || sample.length === 0 || typeof callback !== "function") return false;
-    let source = "";
-    try {
-      source = Function.prototype.toString.call(callback);
-    } catch {
-      return false;
-    }
-    if (!source.includes("!u(e.marketplaceName)||e.marketplaceName===r")) return false;
-    if (!sample.some((plugin) => codexMatePluginOfficialMarketplaceName(plugin?.marketplaceName))) return false;
-    return sample.some((plugin) => codexMatePluginOfficialMarketplaceName(plugin?.marketplaceName) && !callback(plugin));
-  }
-
-  function isCodexMatePluginMarketplaceHiddenFilter(callback, sample) {
-    if (!Array.isArray(sample) || sample.length === 0 || typeof callback !== "function") return false;
-    let source = "";
-    try {
-      source = Function.prototype.toString.call(callback);
-    } catch {
-      return false;
-    }
-    if (!source.includes("!t.includes(e.name)")) return false;
-    if (!sample.some((marketplace) => codexMatePluginOfficialMarketplaceName(marketplace?.name))) return false;
-    return sample.some((marketplace) => codexMatePluginOfficialMarketplaceName(marketplace?.name) && !callback(marketplace));
-  }
-
-  function installPluginBuildFlavorFilterPatch() {
-    if (!codexMateSettings().pluginEntryUnlock) return;
-    if (window.__codexMatePluginBuildFlavorFilterPatch === codexMatePluginListPatchVersion) return;
-    const originalFilter = Array.prototype.__codexMatePluginBuildFlavorOriginalFilter || Array.prototype.filter;
-    if (!Array.prototype.__codexMatePluginBuildFlavorOriginalFilter) {
-      Object.defineProperty(Array.prototype, "__codexMatePluginBuildFlavorOriginalFilter", {
-        value: originalFilter,
-        configurable: true,
-        writable: true,
-      });
-    }
-    if (Array.prototype.filter.__codexMatePluginBuildFlavorPatched === codexMatePluginListPatchVersion) {
-      window.__codexMatePluginBuildFlavorFilterPatch = codexMatePluginListPatchVersion;
-      return;
-    }
-    const patchedFilter = function codexMatePluginBuildFlavorFilterPatch(callback, thisArg) {
-      if (isCodexMatePluginBuildFlavorFilter(callback, this)) {
-        recordCodexMatePluginDiagnostic("plugin_build_flavor_filter_bypassed", { pluginCount: this.length });
-        return Array.from(this);
-      }
-      if (isCodexMatePluginMarketplaceHiddenFilter(callback, this)) {
-        recordCodexMatePluginDiagnostic("plugin_marketplace_hidden_filter_bypassed", { marketplaceCount: this.length });
-        return Array.from(this);
-      }
-      return originalFilter.call(this, callback, thisArg);
-    };
-    patchedFilter.__codexMatePluginBuildFlavorPatched = codexMatePluginListPatchVersion;
-    Array.prototype.filter = patchedFilter;
-    window.__codexMatePluginBuildFlavorFilterPatch = codexMatePluginListPatchVersion;
-    recordCodexMatePluginDiagnostic("plugin_build_flavor_filter_patch_installed", {});
-  }
-
-  function patchPluginListResult(result) {
-    if (!result || typeof result !== "object") return result;
-    let changed = false;
-    const patchContainer = (container) => {
-      if (!container || typeof container !== "object") return container;
-      let containerChanged = false;
-      const next = { ...container };
-      if (Array.isArray(container.marketplaces)) {
-        const pluginMarketplaceCounts = {};
-        const marketplaces = container.marketplaces.map((marketplace) => {
-          if (Array.isArray(marketplace?.plugins)) {
-            marketplace.plugins.forEach((plugin) => {
-              const name = plugin?.marketplaceName || marketplace?.name || "";
-              if (name) pluginMarketplaceCounts[name] = (pluginMarketplaceCounts[name] || 0) + 1;
-            });
-          }
-          const patched = cloneCuratedMarketplaceForDisplay(marketplace);
-          if (patched !== marketplace) containerChanged = true;
-          return patched;
-        });
-        next.marketplaces = marketplaces;
-        recordCodexMatePluginDiagnostic("plugin_marketplace_response_debug", {
-          marketplaces: container.marketplaces.map((marketplace) => ({
-            name: marketplace?.name || "",
-            path: marketplace?.path || null,
-            displayName: marketplace?.displayName || marketplace?.interface?.displayName || null,
-            pluginCount: Array.isArray(marketplace?.plugins) ? marketplace.plugins.length : null,
-            remoteMarketplaceName: marketplace?.remoteMarketplaceName || null,
-          })),
-          pluginMarketplaceCounts,
-        });
-      }
-      if (Array.isArray(container.plugins)) {
-        const plugins = container.plugins.map((plugin) => {
-          const patched = cloneCuratedPluginForDisplay(plugin);
-          if (patched !== plugin) containerChanged = true;
-          return patched;
-        });
-        next.plugins = plugins;
-      }
-      if (Array.isArray(container.data)) {
-        const data = container.data.map((item) => {
-          const patched = cloneCuratedPluginForDisplay(item);
-          if (patched !== item) containerChanged = true;
-          return patched;
-        });
-        next.data = data;
-      }
-      if (containerChanged) changed = true;
-      return containerChanged ? next : container;
-    };
-    let patched = Array.isArray(result) ? result.map((item) => patchContainer(item)) : patchContainer(result);
-    if (patched?.result && typeof patched.result === "object") {
-      const nextResult = patchPluginListResult(patched.result);
-      if (nextResult !== patched.result) {
-        patched = { ...patched, result: nextResult };
-        changed = true;
-      }
-    }
-    if (patched?.data && typeof patched.data === "object" && !Array.isArray(patched.data)) {
-      const nextData = patchPluginListResult(patched.data);
-      if (nextData !== patched.data) {
-        patched = { ...patched, data: nextData };
-        changed = true;
-      }
-    }
-    return changed ? patched : result;
-  }
-
-  function patchPluginListResponseData(data) {
-    if (data?.type !== "mcp-response") return false;
-    const message = data.message || data.response;
-    const requestId = message?.id != null ? String(message.id) : "";
-    if (codexMatePluginListRequestIds.size > 0 && requestId && !codexMatePluginListRequestIds.has(requestId)) return false;
-    const patched = patchPluginListResult(message?.result);
-    if (patched === message?.result) return false;
-    if (requestId) codexMatePluginListRequestIds.delete(requestId);
-    message.result = patched;
-    return true;
-  }
-
-  function restorePluginMarketplaceRequestParams(params, method = "") {
-    if (!params || typeof params !== "object" || Array.isArray(params)) return params;
-    let next = params;
-    if (Array.isArray(params.marketplaceKinds)) {
-      const nextKinds = params.marketplaceKinds.map((kind) => {
-        if (kind === "remote:openai-curated") return "openai-curated";
-        return restorePluginMarketplaceName(kind);
-      });
-      if (nextKinds.some((kind, index) => kind !== params.marketplaceKinds[index])) {
-        next = { ...next, marketplaceKinds: Array.from(new Set(nextKinds)) };
-      }
-    }
-    ["params", "payload", "arguments", "request"].forEach((key) => {
-      const value = next[key];
-      if (!value || typeof value !== "object" || Array.isArray(value)) return;
-      const patched = restorePluginMarketplaceRequestParams(value, method);
-      if (patched !== value) {
-        next = next === params ? { ...params } : { ...next };
-        next[key] = patched;
-      }
-    });
-    if (method === "install-plugin" || method === "plugin/install" || method === "installPlugin") {
-      next = next === params ? { ...params } : { ...next };
-      if (next.remoteMarketplaceName) next.remoteMarketplaceName = restorePluginMarketplaceName(next.remoteMarketplaceName);
-      if (next.marketplaceName) next.marketplaceName = restorePluginMarketplaceName(next.marketplaceName);
-      if (typeof next.marketplacePath === "string" && next.marketplacePath.startsWith("remote:")) {
-        const remoteMarketplaceName = next.marketplacePath.slice("remote:".length);
-        delete next.marketplacePath;
-        next.remoteMarketplaceName = restorePluginMarketplaceName(remoteMarketplaceName);
-      }
-    }
-    return next;
-  }
-
-  function patchAppServerPluginRequestClient(client) {
+  function patchAppServerThreadListClient(client) {
     if (!client || typeof client.sendRequest !== "function") return false;
-    installCodexMateVersionGuard(client, "__codexMatePluginListPatch");
-    if (client.__codexMatePluginListPatch === codexMatePluginListPatchVersion) return true;
-    const originalSendRequest = client.__codexMatePluginListOriginalSendRequest || client.sendRequest.bind(client);
-    client.__codexMatePluginListOriginalSendRequest = originalSendRequest;
-    client.sendRequest = async function codexMatePluginListPatchedSendRequest(method, params, options) {
-      rememberPluginRequest(method, params);
-      const requestMethod = pluginListRequestMethod(method, params);
-      const threadListParams = patchThreadListRequestParams(method, params);
-      if (!codexMateSettings().pluginEntryUnlock || (!isPluginListRequest(method, params) && !isPluginInstallRequest(method, params))) {
-        return await originalSendRequest(method, threadListParams, options);
-      }
-      const restoredParams = restorePluginMarketplaceRequestParams(params, requestMethod);
-      const patchedParams = isPluginListRequest(method, params)
-        ? patchPluginListRequestParams(requestMethod, restoredParams)
-        : restoredParams;
-      rememberPluginRequest(method, params, patchedParams);
-      if (requestMethod === "install-plugin") {
-        recordCodexMatePluginDiagnostic("plugin_install_request_debug", {
-          method: String(method || ""),
-          requestMethod,
-          originalMarketplacePath: params?.marketplacePath || null,
-          originalRemoteMarketplaceName: params?.remoteMarketplaceName || null,
-          originalPluginName: params?.pluginName || null,
-          requestMarketplacePath: patchedParams?.marketplacePath || null,
-          requestRemoteMarketplaceName: patchedParams?.remoteMarketplaceName || null,
-          requestPluginName: patchedParams?.pluginName || null,
-        });
-      }
-      try {
-        const result = await originalSendRequest(method, patchedParams, options);
-        return patchPluginListResult(result);
-      } catch (error) {
-        if (requestMethod === "install-plugin") {
-          recordCodexMatePluginDiagnostic("plugin_install_request_failed", {
-            method: String(method || ""),
-            requestMethod,
-            requestMarketplacePath: patchedParams?.marketplacePath || null,
-            requestRemoteMarketplaceName: patchedParams?.remoteMarketplaceName || null,
-            requestPluginName: patchedParams?.pluginName || null,
-            errorName: error?.name || "",
-            errorMessage: error?.message || String(error),
-          });
-        }
-        throw error;
-      }
+    if (client.__codexMateThreadListPatch === codexMateThreadListPatchVersion) return true;
+    const originalSendRequest = client.__codexMateThreadListOriginalSendRequest || client.sendRequest.bind(client);
+    client.__codexMateThreadListOriginalSendRequest = originalSendRequest;
+    client.sendRequest = async function codexMateThreadListPatchedSendRequest(method, params, options) {
+      return await originalSendRequest(method, patchThreadListRequestParams(method, params), options);
     };
-    client.__codexMatePluginListPatch = codexMatePluginListPatchVersion;
+    client.__codexMateThreadListPatch = codexMateThreadListPatchVersion;
     return true;
   }
 
-  function installPluginListMessagePatch() {
-    if (window.__codexMatePluginListMessagePatch === codexMatePluginListPatchVersion) return;
-    const originalDispatchEvent = window.__codexMatePluginListOriginalDispatchEvent || window.dispatchEvent;
-    window.__codexMatePluginListOriginalDispatchEvent = originalDispatchEvent;
-    window.dispatchEvent = function codexMatePluginListPatchedDispatchEvent(event) {
-      try {
-        const detail = event?.detail;
-        const request = detail?.request;
-        if (codexMateSettings().pluginEntryUnlock && event?.type === "codex-message-from-view" && detail?.type === "mcp-request" && isPluginListRequest(request?.method, request?.params)) {
-          if (request?.id != null) codexMatePluginListRequestIds.add(String(request.id));
-        }
-        if (event?.type === "message") patchPluginListResponseData(event.data);
-      } catch (error) {
-        window.__codexMatePluginListPatchFailures = window.__codexMatePluginListPatchFailures || [];
-        window.__codexMatePluginListPatchFailures.push(String(error?.stack || error));
-      }
-      return originalDispatchEvent.call(this, event);
-    };
-    window.addEventListener("message", (event) => {
-      try {
-        patchPluginListResponseData(event?.data);
-      } catch (error) {
-        window.__codexMatePluginListPatchFailures = window.__codexMatePluginListPatchFailures || [];
-        window.__codexMatePluginListPatchFailures.push(String(error?.stack || error));
-      }
-    }, true);
-    window.__codexMatePluginListMessagePatch = codexMatePluginListPatchVersion;
-  }
-
-  function installPluginListMarketplacePatch() {
-    if (!codexMateSettings().pluginEntryUnlock && !codexMateModelRouterEnabled) return;
-    if (codexMateSettings().pluginEntryUnlock) installPluginListMessagePatch();
-    if (window.__codexMatePluginListRequestPatch === codexMatePluginListPatchVersion) return;
+  function installThreadListRequestPatch() {
+    if (!codexMateModelRouterEnabled) return;
+    if (window.__codexMateThreadListRequestPatch === codexMateThreadListPatchVersion) return;
     const patch = async () => {
       try {
         const module = await loadCodexAppModule("app-server-manager-signals-");
         const candidates = Object.values(module).filter((value) => value && typeof value === "object");
         let patchedCount = 0;
         for (const candidate of candidates) {
-          if (patchAppServerPluginRequestClient(candidate)) patchedCount += 1;
+          if (patchAppServerThreadListClient(candidate)) patchedCount += 1;
           if (typeof candidate.sendRequest !== "function" && typeof candidate.get === "function") {
             try {
-              if (patchAppServerPluginRequestClient(candidate.get())) patchedCount += 1;
+              if (patchAppServerThreadListClient(candidate.get())) patchedCount += 1;
             } catch {
             }
           }
         }
         if (patchedCount > 0) {
-          window.__codexMatePluginListRequestPatch = codexMatePluginListPatchVersion;
+          window.__codexMateThreadListRequestPatch = codexMateThreadListPatchVersion;
         }
       } catch (error) {
-        window.__codexMatePluginListPatchFailures = window.__codexMatePluginListPatchFailures || [];
-        window.__codexMatePluginListPatchFailures.push(String(error?.stack || error));
+        window.__codexMateThreadListPatchFailures = window.__codexMateThreadListPatchFailures || [];
+        window.__codexMateThreadListPatchFailures.push(String(error?.stack || error));
       }
     };
     void patch();
-  }
-
-  function pluginInstallCandidates() {
-    return Array.from(document.querySelectorAll('button:disabled.w-full.justify-center, [role="button"][aria-disabled="true"].cursor-not-allowed'));
-  }
-
-  function installButtonLabel(element) {
-    return (element.textContent || "").trim();
-  }
-
-  function unblockButtonElement(button) {
-    button.disabled = false;
-    button.removeAttribute("disabled");
-    button.removeAttribute("aria-disabled");
-    button.classList.remove("disabled", "opacity-50", "cursor-not-allowed", "pointer-events-none");
-    button.style.pointerEvents = "auto";
-    button.tabIndex = 0;
-    const reactPropsKey = Object.keys(button).find((key) => key.startsWith("__reactProps"));
-    if (reactPropsKey) {
-      button[reactPropsKey].disabled = false;
-      button[reactPropsKey]["aria-disabled"] = false;
-    }
-  }
-
-  function labelForcedInstallButton(button) {
-    const textNode = Array.from(button.childNodes).find((node) => node.nodeType === 3 && (/^安装\s/.test((node.nodeValue || "").trim()) || /^Install\s/.test((node.nodeValue || "").trim()) || (node.nodeValue || "").trim() === "强制安装"));
-    if (textNode) {
-      textNode.nodeValue = "强制安装";
-    }
-  }
-
-  function unblockPluginInstallButtons() {
-    if (codexMateAuthModeStatus.status === "checking" || codexMateAuthModeStatus.status === "saving") return;
-    if (!codexMateSettings().forcePluginInstall) return;
-    pluginInstallCandidates().forEach((button) => {
-      const text = installButtonLabel(button);
-      if (!/^安装\s/.test(text) && !/^Install\s/.test(text) && text !== "强制安装") return;
-      unblockButtonElement(button);
-      labelForcedInstallButton(button);
-    });
   }
 
   let cachedSessionRows = [];
@@ -4819,7 +3491,7 @@
   function scanLightweight() {
     removeLegacyConversationTimeline();
     installStyle();
-    refreshPluginRuntimeUnlock();
+    installThreadListRequestPatch();
     installCodexMateMenu();
     installDeleteButtonEventDelegation();
     installThreadScrollNavigationCapture();
@@ -4828,8 +3500,6 @@
   }
 
   function scanDeferred() {
-    enablePluginEntry();
-    unblockPluginInstallButtons();
     removeDeletedRowsFromDom();
     sessionRows().forEach(tryAttachButton);
     applyProjectMoveProjection();
@@ -4902,11 +3572,9 @@
     window.__codexMateScanTimer = setTimeout(runScheduledScan, 200);
   }
 
-  const initialAuthModeStatusCheck = checkCodexMateAuthModeStatus();
   scan();
-  void initialAuthModeStatusCheck.finally(scan);
   window.__codexMateObserver?.disconnect();
   window.__codexMateObserver = new MutationObserver(scheduleScan);
   window.__codexMateObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  window.__codexMateScriptCompletedVersion = codexMatePluginListPatchVersion;
+  window.__codexMateScriptCompletedVersion = codexMateMenuVersion;
 })();

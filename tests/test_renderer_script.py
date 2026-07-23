@@ -73,159 +73,17 @@ def test_renderer_script_positions_session_action_group_without_affecting_layout
 
 
 
-def test_renderer_script_enables_plugin_entry_for_api_key_users():
-    text = Path("codex_mate/inject/renderer-inject.js").read_text(encoding="utf-8")
-    start = text.index("function pluginEntryButton")
-    end = text.index("\n\n  function unblockPluginInstallButtons", start)
-    plugin_entry_code = text[start:end]
-    assert "enablePluginEntry" in plugin_entry_code
-    assert "pluginEntryButton" in plugin_entry_code
-    assert "nav[role=\"navigation\"] button.h-token-nav-row.w-full" in plugin_entry_code
-    assert "svg path[d^=\"M7.94562 14.0277\"]" in plugin_entry_code
-    assert "document.querySelectorAll(\"button\")" not in plugin_entry_code
-    assert "disabled = false" in plugin_entry_code
-    assert "removeAttribute(\"disabled\")" in plugin_entry_code
-    assert "setAuthMethod(\"chatgpt\")" in text
-    assert "spoofChatGPTAuthContexts" in text
-    assert "preparePluginRuntimeUnlock" in plugin_entry_code
-    assert 'document.querySelectorAll(\'nav[role="navigation"], main, button, [role="button"]\')' in text
-    assert "插件 - 已解锁" in plugin_entry_code
-    assert "Plugins - Unlocked" in plugin_entry_code
-    assert "labelUnlockedPluginEntry" in plugin_entry_code
-    assert "childNodes" in plugin_entry_code
-    assert "node.nodeType === 3" in plugin_entry_code
-    assert "labelTextNode.nodeValue" in plugin_entry_code
-    assert ".textContent = /^Plugins" not in plugin_entry_code
-    assert "__reactFiber" in text
-    assert "/skills/plugins" not in text
-    assert "skillProps.onClick" not in text
-    assert "installChromePluginGateOverride" in text
-    assert "__STATSIG__" in text
-    assert '"browser_use_external"' in text
-    assert '"410065390"' in text
-    assert '"4218407052"' in text
-    assert "pluginGateOverrides" in text
-    assert '["4218407052", true]' in text
-    assert "client.checkGate" in text
-    assert "client.getFeatureGate" in text
-    assert "codexMateChromeGateVersion" in text
-    scan_start = text.index("function scanLightweight")
-    scan_end = text.index("\n\n  function scanDeferred", scan_start)
-    scan_code = text[scan_start:scan_end]
-    assert "refreshPluginRuntimeUnlock()" in scan_code
-
-
-def test_renderer_script_patches_curated_plugin_marketplace_visibility():
-    text = Path("codex_mate/inject/renderer-inject.js").read_text(encoding="utf-8")
-    assert "codexMatePluginListPatchVersion" in text
-    assert 'codexMatePluginListPatchVersion = "7"' in text
-    assert "__codexMatePluginListLoadedVersion" in text
-    assert "__codexMatePluginListMessagePatch = null" in text
-    assert "__codexMatePluginListRequestPatch = null" in text
-    assert "codexPluginEnabledVersion" in text
-    assert "__codexMatePluginRuntimeRefreshTimers" in text
-    assert "refreshPluginRuntimeUnlock" in text
-    assert "schedulePluginRuntimeUnlockRefresh" in text
-    assert "[120, 420, 900, 1800, 3200]" in text
-    assert "installPluginMarketplaceDefaultPatch" in text
-    assert "patchJsxRuntimePluginMarketplaceDefaults" in text
-    assert "normalizePluginMarketplaceControlsProps" in text
-    assert "primaryMarketplaceTabs" in text
-    assert "selectedMarketplaceFilterValue" in text
-    assert "marketplaceFilterOptions" in text
-    assert "loadCodexAppModule(\"jsx-runtime-\")" in text
-    assert "codexMatePluginMarketplaceDefaultJsx" in text
-    assert "codexMatePluginMarketplaceDefaultJsxs" in text
-    assert "isOfficialPluginMarketplaceOption" in text
-    assert "isBundledPluginMarketplaceOption" in text
-    assert "selectOfficialPluginMarketplace" not in text
-    assert "scheduleOfficialPluginMarketplaceSelection" not in text
-    assert "Built by OpenAI" in text
-    assert "codexMatePatchVersionRank" in text
-    assert "installCodexMateVersionGuard" in text
-    assert 'installCodexMateVersionGuard(window, "__codexMatePluginListRequestPatch")' in text
-    assert 'installCodexMateVersionGuard(client, "__codexMatePluginListPatch")' in text
-    assert "codexMatePatchVersionRank(value) < codexMatePatchVersionRank(this[storeKey])" in text
-    assert "installPluginListMarketplacePatch" in text
-    assert "patchPluginListResult" in text
-    assert "patchAppServerPluginRequestClient" in text
-    assert "patchPluginListResponseData" in text
-    assert "loadCodexAppModule(\"app-server-manager-signals-\")" in text
-    assert 'method === "send-cli-request-for-host"' in text
-    assert 'normalized === "plugin/list" || normalized === "list-plugins" || normalized === "listPlugins"' in text
-    assert "patchPluginListRequestParams" in text
-    assert "restorePluginMarketplaceRequestParams" in text
-    assert "delete next.marketplaceKinds" in text
-    assert "plugin_marketplace_request_expanded" in text
-    assert "pluginMarketplaceAliasForName" in text
-    assert 'if (name === "openai-curated") return "codex-mate-openai-curated"' in text
-    assert 'if (name === "openai-primary-runtime") return "codex-mate-openai-primary-runtime"' in text
-    assert 'if (name === "role-specific-plugins") return "codex-mate-role-specific-plugins"' in text
-    assert "Role-Specific Plugins" in text
-    assert "restorePluginMarketplaceName" in text
-    assert "codexMatePluginOfficialMarketplaceName" in text
-    assert "installPluginBuildFlavorFilterPatch" in text
-    assert "Array.prototype.filter" in text
-    assert "codexMatePluginBuildFlavorFilterPatch" in text
-    assert "isCodexMatePluginBuildFlavorFilter" in text
-    assert "isCodexMatePluginMarketplaceHiddenFilter" in text
-    assert "plugin_build_flavor_filter_bypassed" in text
-    assert "plugin_marketplace_hidden_filter_bypassed" in text
-    assert "plugin_marketplace_response_debug" in text
-    assert "pluginMarketplaceCounts" in text
-    assert "remoteMarketplaceName" in text
-    assert "method === \"install-plugin\"" in text
-    assert "plugin_install_request_debug" in text
-    assert "plugin_install_request_failed" in text
-    assert "next.remoteMarketplaceName = restorePluginMarketplaceName(next.remoteMarketplaceName)" in text
-    assert "delete next.marketplacePath" in text
-    assert 'next.marketplaceName = "openai-curated"' not in text
-    assert '"marketplaceNames"' not in text
-    assert '"selectedMarketplaceFilterValue"' in text
-    assert '"filters"' not in text
-    assert "originalSendRequest(method, patchedParams, options)" in text
-    assert 'new Set(["openai-curated", "openai-curated-remote", "codex-mate-curated"])' in text
-    assert "role-specific-plugins" in text
-    assert "normalizedCuratedPluginMarketplaceName" in text
-    assert 'return "openai-curated"' in text
-    assert "codexMateCuratedMarketplaceDisplayName" not in text
-    assert "name: codexMateCuratedMarketplaceDisplayName" not in text
-    assert "marketplaceName: codexMateCuratedMarketplaceDisplayName" not in text
-    assert "marketplaceName: normalizedName" in text
-    assert 'pluginEntryUnlock && event?.type === "codex-message-from-view"' in text
-    assert "window.__codexMatePluginListRequestIds" in text
-    scan_start = text.index("function scanLightweight")
-    scan_end = text.index("\n\n  function scanDeferred", scan_start)
-    scan_code = text[scan_start:scan_end]
-    assert "refreshPluginRuntimeUnlock()" in scan_code
-
-
 def test_renderer_script_keeps_all_history_providers_visible_in_model_router_mode():
     text = Path("codex_mate/inject/renderer-inject.js").read_text(encoding="utf-8")
     assert "window.__CODEX_MATE_MODEL_ROUTER__ === true" in text
     assert "function isThreadListRequest" in text
-    assert 'pluginListRequestMethod(method, params) === "thread/list"' in text
+    assert 'appServerRequestMethod(method, params) === "thread/list"' in text
     assert "function patchThreadListRequestParams" in text
     assert "{ ...nestedParams, modelProviders: [] }" in text
     assert "{ ...(params || {}), modelProviders: [] }" in text
-    assert "originalSendRequest(method, threadListParams, options)" in text
-    assert "if (!codexMateSettings().pluginEntryUnlock && !codexMateModelRouterEnabled) return" in text
-
-
-def test_renderer_script_unblocks_connector_unavailable_plugin_install_buttons_without_full_body_text_scan():
-    text = Path("codex_mate/inject/renderer-inject.js").read_text(encoding="utf-8")
-    start = text.index("function pluginInstallCandidates")
-    end = text.index("\n  let cachedSessionRows", start)
-    plugin_unlock_code = text[start:end]
-    assert "unblockPluginInstallButtons" in plugin_unlock_code
-    assert "pluginInstallCandidates" in plugin_unlock_code
-    assert "button:disabled.w-full.justify-center" in plugin_unlock_code
-    assert "[role=\"button\"][aria-disabled=\"true\"].cursor-not-allowed" in plugin_unlock_code
-    assert "document.body.textContent" not in plugin_unlock_code
-    assert "button.disabled = false" in plugin_unlock_code
-    assert "removeAttribute(\"aria-disabled\")" in plugin_unlock_code
-    assert "labelForcedInstallButton" in plugin_unlock_code
-    assert "强制安装" in plugin_unlock_code
+    assert "patchThreadListRequestParams(method, params)" in text
+    assert "installThreadListRequestPatch" in text
+    assert "pluginEntryUnlock" not in text
 
 
 def test_renderer_script_debounces_mutation_observer_scan():
@@ -246,7 +104,7 @@ def test_renderer_script_debounces_mutation_observer_scan():
     assert "new MutationObserver(scheduleScan)" in text
     assert "new MutationObserver(scan)" not in text
     assert "scan();" in text
-    assert "  scan();\n  void initialAuthModeStatusCheck.finally(scan);\n  window.__codexMateObserver" in text
+    assert "  scan();\n  window.__codexMateObserver" in text
 
 
 def test_renderer_script_ignores_chat_content_mutations_before_scheduling_scan():
@@ -606,7 +464,7 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "bodyJsonString" not in text
     assert "forceChatGPTAuthForFastMode" not in text
     assert "codex-fast-mode-row" not in text
-    assert "setAuthMethod(\"chatgpt\")" in text
+    assert "setAuthMethod(\"chatgpt\")" not in text
     assert "patchFastModeGateOnObject" not in text
     assert "Codex Mate" in text
     assert "codexMateVersion = window.__CODEX_MATE_VERSION__ || \"dev\"" in text
@@ -617,16 +475,9 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "window.open(issueUrl, \"_blank\")" in text
     assert "Codex Mate 桥接超时，请重新打开 Codex 或从 Codex Mate 启动器重新接管。" in text
     assert "if (helperHttpFallbackAllowed()) window.__codexMateBridgeDisabledUntil = Date.now() + 10000" in text
-    assert "官方登录态保护" in text
-    assert "保护官方登录" in text
-    assert "当前状态" in text
-    assert "未检测到 ChatGPT 登录" in text
-    assert "我已登录，重新检测" not in text
-    assert 'button.textContent = waiting ? "正在检测…" : "重新检测"' in text
-    assert "点击后先把第三方 API Key 写入 provider，再登录 ChatGPT" in text
-    assert 'payload?.provider_config_ready === true' in text
-    assert "仅使用兼容模式" in text
-    assert "供应商配置" in text
+    assert "官方登录态保护" not in text
+    assert "保护官方登录" not in text
+    assert "手动供应商配置" not in text
     assert "第三方模型供应商" in text
     assert "data-codex-mate-router-provider-list" in text
     assert "data-codex-mate-router-provider-refresh" in text
@@ -646,33 +497,12 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "CC Switch" not in text
     assert ".cc-switch" not in text
     assert "bridgeFailure = { status: \"failed\", message: error?.message || \"Codex Mate bridge timeout\" }" in text
-    assert "官方登录 + 第三方 API" in text
-    assert "纯 API" in text
-    assert "官方登录" in text
-    assert "data-codex-mate-provider-mode" in text
-    assert "data-codex-mate-provider-field" in text
-    assert "data-codex-mate-provider-apply" in text
-    assert "data-codex-mate-provider-status" in text
-    assert "checkCodexMateProviderProfileStatus" in text
-    assert "applyCodexMateProviderProfile" in text
-    assert 'postJson("/provider-profile/status", {})' in text
-    assert 'postJson("/provider-profile/apply", { profile })' in text
-    assert "data-codex-mate-auth-summary" in text
-    assert "data-codex-mate-auth-detail" in text
-    assert "data-codex-mate-auth-mode" in text
-    assert "authEnhancementMode" in text
-    assert "authProtectionStepState" in text
-    assert "data-codex-mate-auth-step" in text
-    assert "setCodexMateAuthMode" in text
-    assert "checkCodexMateAuthModeStatus" in text
-    assert 'postJson("/auth-enhancement-mode/status", {})' in text
-    assert 'postJson("/auth-enhancement-mode/set", { mode })' in text
-    assert "data-codex-mate-auth-mode-status" in text
-    assert "initialAuthModeStatusCheck.finally(scan)" in text
-    assert 'codexMateAuthModeStatus.status === "checking"' in text
+    assert "data-codex-mate-provider-mode" not in text
+    assert "data-codex-mate-provider-field" not in text
+    assert "data-codex-mate-auth-mode" not in text
+    assert "/provider-profile/" not in text
+    assert "/auth-enhancement-mode/" not in text
     assert "normalizeCodexMateSettings" in text
-    assert '"loginPreserving"' in text
-    assert '"forceInject"' in text
     assert "会话删除" in text
     assert "Markdown 导出" in text
     assert "滚动位置恢复" in text
@@ -683,8 +513,8 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "关于 Codex Mate" in text
     assert "https://github.com/serein431/Codex-Mate" in text
     assert "codexMateSettings" in text
-    assert "pluginEntryUnlock" in text
-    assert "forcePluginInstall" in text
+    assert "pluginEntryUnlock" not in text
+    assert "forcePluginInstall" not in text
     assert "sessionDelete" in text
     assert "codex-mate-modal-overlay" in text
     assert "codex-mate-modal-content" in text

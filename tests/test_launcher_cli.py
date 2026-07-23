@@ -31,13 +31,6 @@ class FakeProcess:
         self.waited = True
 
 
-@pytest.fixture(autouse=True)
-def stub_launch_plugin_marketplace_repairs(monkeypatch):
-    monkeypatch.setattr(launcher.native_features, "ensure_bundled_plugin_marketplace_cache", lambda **kwargs: {"status": "skipped"})
-    monkeypatch.setattr(launcher.native_features, "ensure_curated_plugin_marketplace_registered", lambda **kwargs: {"status": "skipped"})
-    monkeypatch.setattr(launcher.native_features, "ensure_role_specific_plugin_marketplace_registered", lambda **kwargs: {"status": "skipped"})
-
-
 def test_launch_codex_windows_adds_remote_debugging_port(monkeypatch):
     app_dir = Path("C:/Codex/app")
     popen_calls = []
@@ -68,70 +61,6 @@ def test_update_service_reports_available_release(monkeypatch, tmp_path):
     assert payload["latest_version"] == "v9.9.9"
     assert payload["can_update"] is True
     assert payload["asset_name"] == "CodexMate.zip"
-
-
-def test_service_reports_auth_enhancement_mode(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(
-        launcher.native_features,
-        "auth_enhancement_mode_status",
-        lambda codex_home=None: calls.append(codex_home) or {"status": "ok", "auth_enhancement_mode": "loginPreserving"},
-    )
-    service = launcher.ApiFirstDeleteService(launcher.UnavailableApiAdapter(), None, tmp_path)
-
-    payload = service.auth_enhancement_mode_status()
-
-    assert payload["auth_enhancement_mode"] == "loginPreserving"
-    assert calls == [None]
-
-
-def test_service_sets_auth_enhancement_mode(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(
-        launcher.native_features,
-        "set_auth_enhancement_mode",
-        lambda codex_home=None, *, mode: calls.append((codex_home, mode)) or {"status": "updated", "auth_enhancement_mode": mode},
-    )
-    service = launcher.ApiFirstDeleteService(launcher.UnavailableApiAdapter(), None, tmp_path)
-
-    payload = service.set_auth_enhancement_mode("forceInject")
-
-    assert payload["status"] == "updated"
-    assert payload["auth_enhancement_mode"] == "forceInject"
-    assert calls == [(None, "forceInject")]
-
-
-def test_service_reports_provider_profile(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(
-        launcher.native_features,
-        "provider_profile_status",
-        lambda codex_home=None: calls.append(codex_home) or {"status": "ok", "profile": {"mode": "mixed-api"}},
-    )
-    service = launcher.ApiFirstDeleteService(launcher.UnavailableApiAdapter(), None, tmp_path)
-
-    payload = service.provider_profile_status()
-
-    assert payload["profile"]["mode"] == "mixed-api"
-    assert calls == [None]
-
-
-def test_service_applies_provider_profile(monkeypatch, tmp_path):
-    calls = []
-
-    def fake_apply(codex_home=None, *, profile):
-        calls.append((codex_home, profile))
-        return {"status": "updated", "profile": profile, "auth_enhancement_mode": "loginPreserving"}
-
-    monkeypatch.setattr(launcher.native_features, "apply_provider_profile", fake_apply)
-    service = launcher.ApiFirstDeleteService(launcher.UnavailableApiAdapter(), None, tmp_path)
-
-    profile = {"mode": "mixed-api", "provider": "jmrai", "base_url": "https://jmrai.example/v1", "api_key": "sk-new"}
-    payload = service.apply_provider_profile(profile)
-
-    assert payload["status"] == "updated"
-    assert payload["profile"]["provider"] == "jmrai"
-    assert calls == [(None, profile)]
 
 
 def test_service_routes_model_router_provider_actions(monkeypatch, tmp_path):
@@ -302,35 +231,17 @@ def test_bridge_does_not_route_conversation_timeline(tmp_path):
     assert launcher.handle_bridge_request(Service(), "/conversation-timeline", {"session_id": "s1"}) == {"error": "not found"}
 
 
-def test_bridge_routes_auth_enhancement_mode(tmp_path):
+def test_bridge_rejects_removed_auth_and_provider_switch_routes():
     class Service:
-        def auth_enhancement_mode_status(self):
-            return {"status": "ok", "auth_enhancement_mode": "loginPreserving"}
+        pass
 
-        def set_auth_enhancement_mode(self, mode):
-            return {"status": "updated", "auth_enhancement_mode": mode}
-
-    status = launcher.handle_bridge_request(Service(), "/auth-enhancement-mode/status", {})
-    updated = launcher.handle_bridge_request(Service(), "/auth-enhancement-mode/set", {"mode": "forceInject"})
-
-    assert status == {"status": "ok", "auth_enhancement_mode": "loginPreserving"}
-    assert updated == {"status": "updated", "auth_enhancement_mode": "forceInject"}
-
-
-def test_bridge_routes_provider_profile(tmp_path):
-    class Service:
-        def provider_profile_status(self):
-            return {"status": "ok", "profile": {"mode": "mixed-api"}}
-
-        def apply_provider_profile(self, profile):
-            return {"status": "updated", "profile": profile}
-
-    profile = {"mode": "mixed-api", "provider": "jmrai", "base_url": "https://jmrai.example/v1", "api_key": "sk-new"}
-    status = launcher.handle_bridge_request(Service(), "/provider-profile/status", {})
-    applied = launcher.handle_bridge_request(Service(), "/provider-profile/apply", {"profile": profile})
-
-    assert status == {"status": "ok", "profile": {"mode": "mixed-api"}}
-    assert applied == {"status": "updated", "profile": profile}
+    for path in (
+        "/auth-enhancement-mode/status",
+        "/auth-enhancement-mode/set",
+        "/provider-profile/status",
+        "/provider-profile/apply",
+    ):
+        assert launcher.handle_bridge_request(Service(), path, {}) == {"error": "not found"}
 
 
 def test_bridge_routes_model_router_provider_actions(tmp_path):
@@ -812,39 +723,6 @@ def test_launch_uses_resolved_app_dir(monkeypatch, tmp_path):
     assert str(executable) not in open_calls[0]
 
 
-def test_launch_repairs_plugin_marketplaces(monkeypatch, tmp_path):
-    bundled_calls = []
-    curated_calls = []
-    role_specific_calls = []
-    app = tmp_path / "Codex.app"
-    monkeypatch.setattr(launcher, "resolve_codex_app_dir", lambda app_dir=None: app)
-    monkeypatch.setattr(launcher, "prepare_windows_codex_relaunch", lambda debug_port: None)
-    monkeypatch.setattr(launcher, "cdp_port_ready", lambda debug_port: True)
-    monkeypatch.setattr(launcher, "start_helper", lambda *args, **kwargs: FakeServer())
-    monkeypatch.setattr(launcher, "inject_with_retry", lambda *args, **kwargs: {"result": {}})
-    monkeypatch.setattr(
-        launcher.native_features,
-        "ensure_bundled_plugin_marketplace_cache",
-        lambda **kwargs: bundled_calls.append(kwargs) or {"status": "skipped"},
-    )
-    monkeypatch.setattr(
-        launcher.native_features,
-        "ensure_curated_plugin_marketplace_registered",
-        lambda **kwargs: curated_calls.append(kwargs) or {"status": "skipped"},
-    )
-    monkeypatch.setattr(
-        launcher.native_features,
-        "ensure_role_specific_plugin_marketplace_registered",
-        lambda **kwargs: role_specific_calls.append(kwargs) or {"status": "skipped"},
-    )
-
-    launcher.launch_and_inject(None, None, tmp_path / "backups", 9229, 57321)
-
-    assert bundled_calls == [{"app_dir": app}]
-    assert curated_calls == [{}]
-    assert role_specific_calls == [{}]
-
-
 def test_launch_and_inject_attaches_without_reopening_when_cdp_is_already_ready(monkeypatch, tmp_path):
     launched = []
     monkeypatch.setattr(launcher, "resolve_codex_app_dir", lambda app_dir=None: tmp_path)
@@ -859,46 +737,6 @@ def test_launch_and_inject_attaches_without_reopening_when_cdp_is_already_ready(
     assert server.port == 57321
     assert proc is None
     assert launched == []
-
-
-def test_launch_and_inject_restarts_running_codex_when_plugin_marketplace_registration_changes(monkeypatch, tmp_path):
-    launched = []
-    prepare_calls = []
-    monkeypatch.setattr(launcher.sys, "platform", "darwin")
-    monkeypatch.setattr(launcher, "resolve_codex_app_dir", lambda app_dir=None: tmp_path)
-    monkeypatch.setattr(launcher, "prepare_windows_codex_relaunch", lambda debug_port: None)
-    monkeypatch.setattr(
-        launcher,
-        "prepare_macos_codex_relaunch",
-        lambda debug_port, *, force_restart=False: prepare_calls.append((debug_port, force_restart)),
-    )
-    states = iter([True, False])
-    monkeypatch.setattr(launcher, "cdp_port_ready", lambda debug_port: next(states))
-    monkeypatch.setattr(launcher, "start_helper", lambda *args, **kwargs: FakeServer())
-    monkeypatch.setattr(launcher, "launch_codex_app", lambda *args: launched.append(args) or 1234)
-    monkeypatch.setattr(launcher, "inject_with_retry", lambda *args, **kwargs: {"result": {}})
-    monkeypatch.setattr(
-        launcher.native_features,
-        "ensure_bundled_plugin_marketplace_cache",
-        lambda **kwargs: {"status": "skipped"},
-    )
-    monkeypatch.setattr(
-        launcher.native_features,
-        "ensure_curated_plugin_marketplace_registered",
-        lambda **kwargs: {"status": "skipped"},
-    )
-    monkeypatch.setattr(
-        launcher.native_features,
-        "ensure_role_specific_plugin_marketplace_registered",
-        lambda **kwargs: {"status": "updated"},
-    )
-
-    server, proc = launcher.launch_and_inject(None, None, tmp_path / "backups", 9229, 57321)
-
-    assert server.port == 57321
-    assert proc == 1234
-    assert prepare_calls == [(9229, True)]
-    assert len(launched) == 1
 
 
 def test_cli_stops_existing_windows_launchers_before_launch(monkeypatch):
@@ -1271,57 +1109,9 @@ def test_cli_provider_sync_prints_json(monkeypatch, tmp_path, capsys):
     assert '"updated_database_rows": 1' in output
 
 
-def test_cli_provider_mode_status_prints_json(monkeypatch, tmp_path, capsys):
-    calls = []
-    monkeypatch.setattr(cli.native_features, "provider_mode_status", lambda codex_home: calls.append(codex_home) or {"mode": "mixed-api"})
-
-    exit_code = cli.main(["provider-mode", "status", "--codex-home", str(tmp_path), "--json"])
-
-    assert exit_code == 0
-    assert calls == [tmp_path]
-    assert '"mode": "mixed-api"' in capsys.readouterr().out
-
-
-def test_cli_provider_mode_mixed_api_applies_explicit_profile(monkeypatch, tmp_path, capsys):
-    calls = []
-
-    def fake_apply(codex_home, **kwargs):
-        calls.append((codex_home, kwargs))
-        return {"status": "updated", "mode": kwargs["mode"], "provider": kwargs["provider"]}
-
-    monkeypatch.setattr(cli.native_features, "apply_provider_mode", fake_apply)
-
-    exit_code = cli.main(
-        [
-            "provider-mode",
-            "mixed-api",
-            "--codex-home",
-            str(tmp_path),
-            "--provider",
-            "custom",
-            "--base-url",
-            "https://relay.example.test/v1",
-            "--api-key",
-            "sk-new",
-            "--json",
-        ]
-    )
-
-    assert exit_code == 0
-    assert calls == [
-        (
-            tmp_path,
-            {
-                "mode": "mixed-api",
-                "provider": "custom",
-                "base_url": "https://relay.example.test/v1",
-                "api_key": "sk-new",
-                "model": "",
-                "wire_api": "responses",
-            },
-        )
-    ]
-    assert '"mode": "mixed-api"' in capsys.readouterr().out
+def test_cli_rejects_removed_provider_mode_command():
+    with pytest.raises(SystemExit):
+        cli.main(["provider-mode", "status", "--json"])
 
 
 def test_cli_logs_command_exports_diagnostic_bundle(monkeypatch, tmp_path, capsys):

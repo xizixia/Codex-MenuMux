@@ -45,9 +45,7 @@ AI Agent 交流群：
 
 ## 主要功能
 
-- 2.0 官方登录态保护面板：先保存第三方 API Key，再引导登录 ChatGPT
-- 保留 Codex 原生登录态，同时把第三方 API Key 混入当前 provider
-- 必要时临时启用前端强制注入，解锁 API Key 模式下的插件入口
+- 始终保留 Codex 官方登录，第三方 API Key 只保存在各自 provider 配置中
 - 在会话列表悬停显示“删除”按钮
 - 在会话列表悬停导出当前对话为 Markdown
 - 在会话列表悬停移动会话到普通对话或其他项目
@@ -56,31 +54,26 @@ AI Agent 交流群：
 - 可把 Responses API 第三方模型合并进 Codex 原生模型菜单，并在本机按模型名分流
 - 记住每个会话的滚动位置，切回会话时尽量回到上次阅读处
 - 切换账号或 provider 后，帮助恢复本机已有聊天记录的侧边栏显示
-- 支持官方登录、官方登录混入 API Key、纯 API 三种 provider 模式
 - 支持 Windows / macOS 安装、更新、卸载和诊断日志导出
 
 ## 2.1 更新重点
 
 2.1 重点处理 Codex 更新后的历史可见性问题，并移除 Codex Mate 自己注入的右侧目录。
 
-- 自动启动、watcher 和供应商切换后只做轻量 provider 可见性修复，不再批量改时间、索引或全局状态。
+- 模型路由启用后，launcher 和 watcher 不再自动改写历史；非路由环境仍只做轻量 provider 可见性修复。
 - 写入 rollout 后会恢复原文件修改时间，避免 Codex 把多条会话误判成同一更新时间。
-- 自动修复加了本机锁，减少 launcher、watcher 和供应商切换同时写历史的风险。
+- 自动修复加了本机锁，减少多个后台进程同时写历史的风险。
 - Codex 新版已经自带上下文目录，Codex Mate 不再额外注入右侧目录；滚动位置恢复继续保留。
 
-## 2.0 更新重点
+## 当前精简架构
 
-2.0 是一次围绕“更容易装、更容易看懂状态、更不容易把 Codex 原生能力弄丢”的大更新。
+Codex Mate 只保留一条模型接入路径：顶层 `model_provider` 始终是 `openai`，官方模型和第三方模型都从原生模型菜单选择，请求再由本地 Responses 路由按模型名分流。
 
-- 新增官方登录态保护面板：先确认第三方 API Key 已写入 provider，再用步骤状态告诉用户接下来该做什么。
-- 新增“官方登录 + 第三方 API”：可以先把第三方 API Key 写入 provider，再登录 ChatGPT，避免登录时覆盖掉 `auth.json` 里的 API Key。
-- 新增登录态保护校验：没检测到 ChatGPT token 时，不会把官方登录态保护显示成已开启，避免误导用户。
-- 新增 provider 模式管理：支持 `official`、`mixed-api`、`pure-api` 三种模式，并提供命令行精确切换。
-- 改进移动端 / Remote 检查：`doctor --json` 会说明原生入口是否满足显示条件，以及缺的是登录态、API Key 状态、provider 配置还是 Remote feature flags。
-- 改进历史同步：切换账号、provider 或模型后，尽量把本机已有会话重新对齐到当前配置。
-- 新增第三方模型供应商管理：CM 面板可以维护 provider、Base URL、API Key 和模型列表，不依赖外部切换组件。
-- 改进会话管理：支持删除、撤销、Markdown 导出、会话移动和滚动位置恢复。
-- 改进安装体验：Windows / macOS 都提供独立平台包；普通用户不需要准备 Python。
+- 官方登录继续由 Codex 管理，Codex Mate 不提供登录模式开关，也不会把第三方 API Key 写入 `auth.json`。
+- 第三方供应商统一在 CM 面板中新增、编辑或删除，可刷新模型列表，也可撤销上一次配置修改。
+- 地址和 API Key 保存后立即生效；供应商或模型列表变化需要重启 Codex 才会刷新原生模型菜单。
+- 不再强制解锁插件入口、强制安装插件，也不会在启动时自动注册额外插件市场。
+- 路由异常时，可用桌面紧急恢复脚本暂停注入并切回官方直连。
 
 ## 推荐使用路径
 
@@ -89,19 +82,16 @@ AI Agent 交流群：
 1. 下载当前系统对应的平台包：Windows 下载 `CodexMate-windows.zip`，macOS 下载 `CodexMate-macos.zip`。
 2. 运行安装脚本：Windows 打开 `setup.bat`，macOS 右键打开 `setup.command`。
 3. 从 Codex Mate 入口启动 Codex，打开顶部 `CM` 面板。
-4. 看“官方登录态保护”里的“当前状态”：
-   - 如果还没登录 ChatGPT，先点“保护官方登录”，或在“第三方模型供应商”中保存第三方 API Key。
-   - 等状态显示“API Key 已保存”后，再回到 Codex 登录 ChatGPT。
-   - 登录完成后点“我已登录，重新检测”，状态会切到官方登录态保护。
-   - 如果只是临时想解锁插件入口，可以点“仅使用兼容模式”。
-5. 如果历史记录、移动端入口或 Remote 入口不对，先运行 `doctor` 看真实状态，再按输出修复。
+4. 在“第三方模型供应商”中填写 Provider ID、Base URL、API Key 和模型列表，然后保存。
+5. 第一次新增供应商或调整模型列表后，重启一次 Codex；以后可在原生模型菜单中直接切换官方和第三方模型。
+6. 如果历史记录、移动端入口或 Remote 入口不对，先运行 `doctor` 看真实状态，再按输出修复。
 
 Codex Mate 不会修改 Codex App 安装包，也不会替换 `app.asar`。所有增强都通过外部启动、CDP 注入、本地 helper 和本机配置文件完成。
 
 ## 目录
 
 - [2.1 更新重点](#21-更新重点)
-- [2.0 更新重点](#20-更新重点)
+- [当前精简架构](#当前精简架构)
 - [English Summary](#english-summary)
 - [推荐使用路径](#推荐使用路径)
 - [下载哪个包](#下载哪个包)
@@ -321,109 +311,19 @@ python -m codex_mate remove --remove-data
 
 ## 使用效果
 
-API Key 模式下，原生 Codex 的插件入口可能会要求登录 ChatGPT：
-
-![API Key 模式下插件入口不可用](docs/images/pain-plugin-disabled.png)
-
 原生会话列表只有归档入口，没有直接删除按钮：
 
 ![原生会话列表缺少删除能力](docs/images/pain-no-delete-button.png)
 
 通过 Codex Mate 启动后，会话列表悬停时会显示“删除”按钮：
 
-![Codex Mate 解锁插件入口并添加删除按钮](docs/images/solution-plugin-and-delete.png)
+![Codex Mate 添加删除按钮](docs/images/solution-plugin-and-delete.png)
 
 顶部菜单可以打开 Codex Mate 面板，集中管理功能开关、检查更新和问题反馈：
 
 ![Codex Mate 配置界面](docs/images/settings-panel.png)
 
 ## 功能说明
-
-### 插件入口解锁
-
-Codex Mate 会让 API Key 模式下的插件入口显示并可用，适合使用自定义 provider、API Key 或切换工具的用户。
-
-启动时还会自动准备并注册 `role-specific-plugins` 本地市场。这个市场里有 Product Design、Data Analytics、Sales、Financial Markets 等角色插件；如果插件市场里找不到 Product Design，重启 Codex 后在市场来源里选择 `Role-Specific Plugins` 安装即可。
-
-### Provider 模式
-
-有些 provider 切换工具会把 `OPENAI_API_KEY` 写进 `~/.codex/auth.json`，Codex 就会进入纯 API Key 登录态。这样模型请求可以工作，但 Codex 原生的移动端、Remote 和部分插件入口可能会认为你没有登录 ChatGPT。
-
-Codex Mate 把 provider 分成三种明确模式：
-
-- `official`：使用官方 ChatGPT 登录，不写 API Key。
-- `mixed-api`：保留 ChatGPT 登录态，把第三方 API Key 写进当前 provider。
-- `pure-api`：完整使用 API Key 登录态，会写入 `auth.json`。
-
-打开 CM 面板后，顶部会先显示“供应商配置”。普通用户只需要在这里选择模式、填写 `Base URL`、`API Key`、`Model`，再点击“切换供应商”。Codex Mate 会自动生成并写入 `config.toml` / `auth.json`，不需要手动编辑文件。
-
-供应商配置切换成功后，会自动联动官方登录态保护：
-
-- `official` 和 `mixed-api` 会优先保护官方登录态，保留移动端、Remote 和原生入口。
-- `pure-api` 会切到兼容模式，适合只使用 API Key 的环境。
-
-“官方登录态保护”区域会继续显示当前状态，而不是让你盲选模式。
-
-- 如果还没登录 ChatGPT，Codex Mate 会先把第三方 API Key 写进 provider 的 `experimental_bearer_token`，并保留当前 `auth.json` 里的 API Key，避免提前打断纯 API 模式。
-- 等你登录 ChatGPT 后，Codex 官方登录会覆盖 `auth.json`。这时因为 API Key 已经提前写入 provider，移动端、Remote 和原生入口就可以继续优先使用官方登录态。
-- 如果已经检测到 ChatGPT 登录态，“保护官方登录”不会把第三方 API Key 写进 `auth.json`，只会把它写到当前 provider 的 `experimental_bearer_token`。`auth.json` 继续承担官方登录缓存的职责。
-- “仅使用兼容模式”会启用插件入口解锁和特殊插件强制安装。这个模式只改变 Codex Mate 的增强策略，不会主动覆盖 `auth.json` 里的登录态，也不承诺保留移动端或 Remote 入口。
-
-官方登录态保护或兼容模式的选择会写入 `~/.codex-mate/settings.json`，不是只存在当前页面里。
-
-如果需要手动精确切换 provider 文件，也可以使用下面的命令。
-
-查看当前模式：
-
-```bash
-python -m codex_mate provider-mode status --json
-```
-
-切回官方登录：
-
-```bash
-python -m codex_mate provider-mode official
-```
-
-保留 ChatGPT 登录态并混入第三方 API：
-
-```bash
-python -m codex_mate provider-mode mixed-api \
-  --provider custom \
-  --base-url https://example.com/v1 \
-  --api-key sk-... \
-  --model gpt-5.5
-```
-
-这会写入类似配置：
-
-```toml
-model_provider = "custom"
-model = "gpt-5.5"
-
-[model_providers.custom]
-name = "custom"
-wire_api = "responses"
-requires_openai_auth = true
-base_url = "https://example.com/v1"
-experimental_bearer_token = "sk-..."
-```
-
-API Key 会进入当前 provider 的 `experimental_bearer_token`。`mixed-api` 不会写入或清理 `auth.json`；`auth.json` 继续保留官方 ChatGPT / Codex 登录缓存。修改前会备份 `config.toml`。
-
-开启保留登录态后，Codex 里显示的仍然是官方账号，这是正常现象。模型请求是否走第三方，应以原生模型菜单中的模型名和本地路由日志为准，不要只看 Codex 账号信息判断计费方。
-
-纯 API 模式：
-
-```bash
-python -m codex_mate provider-mode pure-api \
-  --provider custom \
-  --base-url https://example.com/v1 \
-  --api-key sk-... \
-  --model gpt-5.5
-```
-
-启动 Codex Mate 不会自动切换 provider 模式。需要切换时，请在 CM 面板点击“切换供应商”，或显式运行上面的命令。
 
 ### 本地模型路由
 
@@ -451,11 +351,11 @@ python -m codex_mate model-router disable --json
 python -m codex_mate model-router restore --json
 ```
 
-路由模式启用后，launcher、watcher 和供应商配置都不会自动同步任务历史。Codex Mate 只在前端放宽 `thread/list` 的 provider 过滤条件，让旧 provider 任务和新 `openai` 任务同时可见；SQLite、rollout 和任务索引不会因此被改写。手动运行 `history-sync` 仍属于显式的数据修复操作，不是模型路由的一部分。
+路由模式启用后，launcher、watcher 和供应商管理都不会自动同步任务历史。Codex Mate 只在前端放宽 `thread/list` 的 provider 过滤条件，让旧 provider 任务和新 `openai` 任务同时可见；SQLite、rollout 和任务索引不会因此被改写。手动运行 `history-sync` 仍属于显式的数据修复操作，不是模型路由的一部分。
 
 ### 第三方模型供应商
 
-CM 面板中的“第三方模型供应商”可以直接管理原生模型菜单使用的 provider，无需手动编辑 `config.toml`。支持的操作包括：
+CM 面板中的“第三方模型供应商”是唯一的第三方接入入口，可以直接管理原生模型菜单使用的 provider，无需手动编辑 `config.toml`。支持的操作包括：
 
 - 新增、修改、删除第三方 provider。
 - 手工维护模型列表，或调用供应商的 `/v1/models` 自动刷新。
@@ -465,6 +365,8 @@ CM 面板中的“第三方模型供应商”可以直接管理原生模型菜�
 保存 Base URL 或 API Key 后，本地路由器会在下一次请求时重新读取配置，因此无需重启。新增、删除、改名或刷新模型列表会改变合并后的模型目录，需要重启 Codex 才能更新原生菜单；Codex Mate 只显示提示，不会自行重启。菜单加载完成后，原生模型与第三方模型可以直接热切换。
 
 Provider ID 只允许英文字母、数字、下划线和连字符。编辑已有 provider 时不能直接改 ID；如需改名，请先新建并验证，再删除旧项。原生菜单路由仅支持 Responses API，远程 Base URL 必须使用 HTTPS。
+
+Codex Mate 不会切换顶层 provider，不会把第三方 Key 写入 `auth.json`，也不会修改任务数据库。官方模型继续使用 Codex 的 ChatGPT 登录；第三方模型只使用对应 provider 中的 Key。
 
 ### 会话删除
 
@@ -647,7 +549,7 @@ python -m codex_mate doctor --json
 
 ### 移动端或 Remote 入口不见了
 
-移动端和 Remote 入口属于 Codex 原生功能。Codex Mate 不会删除这些入口；它只通过外部启动和注入增强菜单、插件入口、会话删除、导出、移动和滚动恢复。
+移动端和 Remote 入口属于 Codex 原生功能。Codex Mate 不会删除这些入口；它只通过外部启动和注入增强模型菜单、会话删除、导出、移动和滚动恢复。
 
 如果更新或切换 provider 后这两个入口消失，先运行：
 
@@ -669,15 +571,10 @@ python -m codex_mate doctor --json
       "ready": true,
       "missing": []
     },
-    "login_preserving_provider": {
-      "ready": true,
-      "provider": "custom",
-      "chatgpt_login_token_present": true,
-      "provider_has_bearer_token": true
-    },
     "provider_mode": {
-      "mode": "mixed-api",
-      "provider": "custom"
+      "mode": "official",
+      "provider": "openai",
+      "model_router_enabled": true
     },
     "warnings": []
   }
@@ -688,12 +585,12 @@ python -m codex_mate doctor --json
 
 - `~/.codex/auth.json` 里 `auth_mode` 是 `chatgpt`
 - `OPENAI_API_KEY` 没有被写成实际 Key
-- 当前 `model_provider` 对应的 provider 配置里有 `requires_openai_auth = true`
+- 顶层 `model_provider` 保持为 `openai`
 - `~/.codex/config.toml` 的 `[features]` 里启用了原生 Remote 相关开关：`local_remote_dropdown = true`、`cloud_follow_up_local_remote_dropdown = true`、`remote_conversation_apply_diff = true`
 
 Codex Mate 正常启动时会自动补齐这些 Remote 开关，并在修改前备份 `config.toml` 到 `~/.codex/codex_mate_config_backups/`。如果 `warnings` 里出现 `auth_mode_is_not_chatgpt`、`openai_api_key_is_set`、`provider_requires_openai_auth_is_not_true` 或 `remote_feature_*_is_not_true`，说明当前 Codex 运行态还不满足原生移动端或 Remote 入口的显示条件。修复后需要重启 Codex，让新配置进入当前窗口。
 
-如果 `provider_mode.mode` 是 `pure-api`，移动端、Remote 或原生插件入口可能会受影响。想保留这些原生入口，推荐先在 Codex 里登录 ChatGPT，再运行 `provider-mode mixed-api`。Codex Mate 可以保留和清理仍然存在的登录态，但不能凭空恢复已经被纯 API 模式覆盖掉的登录 token。
+如果 `auth_mode` 不是 `chatgpt`，请直接在 Codex 中重新登录官方账号。Codex Mate 只读取登录状态用于诊断，不再提供登录模式切换，也不会改写 `auth.json`。
 
 ### 双击安装脚本后提示找不到 Python
 
@@ -754,8 +651,6 @@ python -m codex_mate remove
 | 查看历史同步状态 | `python -m codex_mate history-status --json` |
 | 轻量修复历史可见性 | `python -m codex_mate provider-sync --json` |
 | 强制历史同步 | `python -m codex_mate history-sync --json` |
-| 查看 provider 模式 | `python -m codex_mate provider-mode status --json` |
-| 切回官方登录 | `python -m codex_mate provider-mode official` |
 | 启用原生菜单模型路由 | `python -m codex_mate model-router enable --json` |
 | 查看模型路由状态 | `python -m codex_mate model-router status --json` |
 | 刷新合并模型目录 | `python -m codex_mate model-router sync --json` |
@@ -793,12 +688,11 @@ Codex Mate 会尽量只写自己需要的最小状态，并在改 Codex 本机�
 | 诊断包 | `~/.codex-mate/diagnostics/` |
 | 删除撤销备份 | `~/.codex-mate/backups/` |
 | Codex 配置备份 | `~/.codex/codex_mate_config_backups/` |
-| Codex auth 备份 | `~/.codex/codex_mate_auth_backups/` |
 | 历史同步备份 | `~/.codex/codex_mate_history_backups/` |
 
-`~/.codex-mate/settings.json` 会保存 CM 面板开关和最近一次 `provider_profile`。为了支持下次留空继续使用，Profile 会在本机保存 API Key；请把它当成本机敏感配置文件处理。
+`~/.codex-mate/settings.json` 只保存 CM 面板的会话功能开关。第三方供应商及其 API Key 保存在 `~/.codex/config.toml` 的对应 provider 中。
 
-Codex Mate 可能读取或按需更新这些 Codex 本机文件：
+Codex Mate 会读取下列 Codex 本机文件。正常模型路由只更新 `config.toml` 和自己的目录文件；任务数据库与 rollout 仅在你显式运行历史修复命令时才会修改，`auth.json` 只读：
 
 ```text
 ~/.codex/config.toml

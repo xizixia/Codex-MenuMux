@@ -8,7 +8,7 @@ from pathlib import Path
 
 import zstandard
 
-from codex_mate import cli, model_router, native_features, watcher
+from codex_mate import cli, model_router, watcher
 from codex_mate.helper_server import HelperServer
 
 
@@ -661,62 +661,6 @@ def test_provider_crud_rejects_reserved_ids_renames_and_insecure_remote_urls(tmp
             assert expected in str(exc)
         else:
             raise AssertionError(f"provider_data should be rejected: {provider_data}")
-
-
-def test_provider_profile_keeps_root_openai_and_skips_history_sync(tmp_path, monkeypatch):
-    codex_home, mate_home, _ = prepare_homes(tmp_path)
-    (codex_home / "auth.json").write_text(
-        '{"auth_mode":"chatgpt","tokens":{"access_token":"chatgpt-token"}}\n',
-        encoding="utf-8",
-    )
-    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
-    monkeypatch.setattr(
-        native_features.history_sync,
-        "sync_history_visibility_if_ready",
-        lambda paths: (_ for _ in ()).throw(AssertionError("task history sync must stay disabled")),
-    )
-
-    payload = native_features.apply_provider_profile(
-        codex_home,
-        settings_home=mate_home,
-        profile={
-            "mode": "mixed-api",
-            "provider": "RelayTwo",
-            "base_url": "https://relay-two.example/v1",
-            "api_key": "sk-two",
-            "model": "gpt-5.5",
-            "wire_api": "responses",
-        },
-    )
-
-    config = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
-    assert payload["status"] == "updated"
-    assert payload["provider_action"]["history_sync"]["skipped"] is True
-    assert config["model_provider"] == "openai"
-    assert config["model"] == "RelayTwo/gpt-5.5"
-    assert config["model_providers"]["RelayTwo"]["experimental_bearer_token"] == "sk-two"
-    assert json.loads((codex_home / "auth.json").read_text())["tokens"]["access_token"] == "chatgpt-token"
-
-
-def test_router_provider_profile_rejects_chat_wire_api(tmp_path):
-    codex_home, mate_home, _ = prepare_homes(tmp_path)
-    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
-
-    try:
-        model_router.apply_provider_profile(
-            codex_home,
-            codex_mate_home=mate_home,
-            mode="mixed-api",
-            provider="ChatOnly",
-            base_url="https://chat-only.example/v1",
-            api_key="sk-chat",
-            wire_api="chat",
-            model="gpt-5.6-sol",
-        )
-    except model_router.ModelRouterError as exc:
-        assert "仅支持 Responses API" in str(exc)
-    else:
-        raise AssertionError("chat-only provider should not be accepted by the Responses router")
 
 
 def test_watcher_automatic_history_sync_is_disabled_while_router_is_enabled(monkeypatch):

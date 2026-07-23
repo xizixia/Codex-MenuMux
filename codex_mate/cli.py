@@ -39,20 +39,6 @@ def add_history_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
 
 
-def add_provider_mode_common_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--codex-home", type=Path, default=None, help="Codex data directory; defaults to ~/.codex")
-    parser.add_argument("--json", action="store_true", help="Emit JSON output")
-
-
-def add_provider_mode_profile_arguments(parser: argparse.ArgumentParser) -> None:
-    add_provider_mode_common_arguments(parser)
-    parser.add_argument("--provider", required=True, help="Provider name to write into config.toml")
-    parser.add_argument("--base-url", required=True, help="OpenAI-compatible API base URL")
-    parser.add_argument("--api-key", required=True, help="API key for the provider")
-    parser.add_argument("--model", default="", help="Optional model name to write into config.toml")
-    parser.add_argument("--wire-api", default="responses", choices=["responses", "chat"], help="Codex provider wire API")
-
-
 def add_model_router_arguments(parser: argparse.ArgumentParser, *, discovery: bool = False) -> None:
     parser.add_argument("--codex-home", type=Path, default=None, help="Codex data directory; defaults to ~/.codex")
     parser.add_argument("--codex-mate-home", type=Path, default=None, help="Codex Mate data directory; defaults to ~/.codex-mate")
@@ -114,17 +100,6 @@ def build_parser() -> argparse.ArgumentParser:
     add_history_arguments(history_sync_parser)
     provider_sync_parser = subparsers.add_parser("provider-sync", help="Safely sync local history visibility to the current provider")
     add_history_arguments(provider_sync_parser)
-
-    provider_mode_parser = subparsers.add_parser("provider-mode", help="Inspect or switch Codex provider auth mode")
-    provider_mode_subparsers = provider_mode_parser.add_subparsers(dest="provider_mode")
-    provider_mode_status_parser = provider_mode_subparsers.add_parser("status", help="Show current provider auth mode")
-    add_provider_mode_common_arguments(provider_mode_status_parser)
-    provider_mode_official_parser = provider_mode_subparsers.add_parser("official", help="Use official ChatGPT login without API key files")
-    add_provider_mode_common_arguments(provider_mode_official_parser)
-    provider_mode_mixed_parser = provider_mode_subparsers.add_parser("mixed-api", help="Keep ChatGPT login and put the API key in the provider config")
-    add_provider_mode_profile_arguments(provider_mode_mixed_parser)
-    provider_mode_pure_parser = provider_mode_subparsers.add_parser("pure-api", help="Use API key auth.json plus provider config")
-    add_provider_mode_profile_arguments(provider_mode_pure_parser)
 
     model_router_parser = subparsers.add_parser("model-router", help="Manage the native model-menu Responses router")
     model_router_subparsers = model_router_parser.add_subparsers(dest="model_router_action")
@@ -388,27 +363,6 @@ def run_provider_sync(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_provider_mode(args: argparse.Namespace) -> int:
-    if args.provider_mode == "status":
-        payload = native_features.provider_mode_status(args.codex_home)
-    elif args.provider_mode == "official":
-        payload = native_features.apply_provider_mode(args.codex_home, mode="official")
-    elif args.provider_mode in {"mixed-api", "pure-api"}:
-        payload = native_features.apply_provider_mode(
-            args.codex_home,
-            mode=args.provider_mode,
-            provider=args.provider,
-            base_url=args.base_url,
-            api_key=args.api_key,
-            model=args.model,
-            wire_api=args.wire_api,
-        )
-    else:
-        raise SystemExit("provider-mode requires one of: status, official, mixed-api, pure-api")
-    print_payload(payload, args.json)
-    return 0
-
-
 def run_model_router(args: argparse.Namespace) -> int:
     action = args.model_router_action
     if action == "enable":
@@ -509,8 +463,6 @@ def main(argv: list[str] | None = None) -> int:
         return run_history_sync(args)
     if args.command == "provider-sync":
         return run_provider_sync(args)
-    if args.command == "provider-mode":
-        return run_provider_mode(args)
     if args.command == "model-router":
         return run_model_router(args)
     if args.command == "logs":

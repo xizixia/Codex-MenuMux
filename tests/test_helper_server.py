@@ -43,18 +43,6 @@ class FakeDeleteService:
     def backend_status(self):
         return {"status": "ok", "message": "后端已连接", "version": "v9.9.9"}
 
-    def auth_enhancement_mode_status(self):
-        return {"status": "ok", "auth_enhancement_mode": "loginPreserving"}
-
-    def set_auth_enhancement_mode(self, mode: str):
-        return {"status": "updated", "auth_enhancement_mode": mode}
-
-    def provider_profile_status(self):
-        return {"status": "ok", "profile": {"mode": "mixed-api", "api_key_present": True}}
-
-    def apply_provider_profile(self, profile: dict[str, object]):
-        return {"status": "updated", "profile": profile, "auth_enhancement_mode": "loginPreserving"}
-
     def model_router_providers(self):
         return {"status": "ok", "providers": [{"id": "p1", "name": "Relay"}], "can_undo": True}
 
@@ -190,50 +178,29 @@ def test_helper_server_does_not_route_conversation_timeline():
     assert body == {"error": "not found"}
 
 
-def test_helper_server_routes_auth_enhancement_mode():
+def test_helper_server_rejects_removed_auth_and_provider_switch_routes():
     service = FakeDeleteService()
     server = HelperServer("127.0.0.1", 0, service)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         base = f"http://127.0.0.1:{server.port}"
-        status = post_json(base + "/auth-enhancement-mode/status", {})
-        updated = post_json(base + "/auth-enhancement-mode/set", {"mode": "forceInject"})
+        for path in (
+            "/auth-enhancement-mode/status",
+            "/auth-enhancement-mode/set",
+            "/provider-profile/status",
+            "/provider-profile/apply",
+        ):
+            try:
+                post_json(base + path, {})
+            except HTTPError as exc:
+                assert exc.code == 404
+                assert json.loads(exc.read().decode("utf-8")) == {"error": "not found"}
+            else:
+                raise AssertionError(f"deprecated route is still available: {path}")
     finally:
         server.shutdown()
         thread.join(timeout=3)
-
-    assert status == {"status": "ok", "auth_enhancement_mode": "loginPreserving"}
-    assert updated == {"status": "updated", "auth_enhancement_mode": "forceInject"}
-
-
-def test_helper_server_routes_provider_profile():
-    service = FakeDeleteService()
-    server = HelperServer("127.0.0.1", 0, service)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        base = f"http://127.0.0.1:{server.port}"
-        status = post_json(base + "/provider-profile/status", {})
-        applied = post_json(
-            base + "/provider-profile/apply",
-            {
-                "profile": {
-                    "mode": "mixed-api",
-                    "provider": "jmrai",
-                    "base_url": "https://jmrai.example/v1",
-                    "api_key": "sk-new",
-                    "model": "gpt-5.5",
-                    "wire_api": "responses",
-                }
-            },
-        )
-    finally:
-        server.shutdown()
-        thread.join(timeout=3)
-
-    assert status["profile"]["mode"] == "mixed-api"
-    assert applied["status"] == "updated"
 
 
 def test_helper_server_routes_model_router_provider_actions():

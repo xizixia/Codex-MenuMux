@@ -24,7 +24,7 @@ def test_readme_includes_codex_mate_icon_and_toc():
     assert 'width="220"' in text
     assert "## 目录" in text
     assert "- [2.1 更新重点](#21-更新重点)" in text
-    assert "- [2.0 更新重点](#20-更新重点)" in text
+    assert "- [当前精简架构](#当前精简架构)" in text
     assert "- [推荐使用路径](#推荐使用路径)" in text
     assert "- [下载哪个包](#下载哪个包)" in text
     assert "- [Codex 自助安装 Prompt](#codex-自助安装-prompt)" in text
@@ -45,23 +45,23 @@ def test_readme_includes_codex_mate_icon_and_toc():
     assert "docs/images/linux-do.png" not in text
 
 
-def test_readme_describes_2_0_user_path_and_storage_locations():
+def test_readme_describes_simplified_router_path_and_storage_locations():
     text = Path("README.md").read_text(encoding="utf-8")
 
     assert "## 2.1 更新重点" in text
     assert "轻量 provider 可见性修复" in text
     assert "Codex Mate 不再额外注入右侧目录" in text
-    assert "## 2.0 更新重点" in text
-    assert "官方登录态保护面板" in text
-    assert "没检测到 ChatGPT token 时，不会把官方登录态保护显示成已开启" in text
+    assert "## 当前精简架构" in text
+    assert "顶层 `model_provider` 始终是 `openai`" in text
+    assert "不会把第三方 API Key 写入 `auth.json`" in text
+    assert "不再强制解锁插件入口" in text
     assert "## 推荐使用路径" in text
-    assert "点“保护官方登录”" in text
-    assert "仅使用兼容模式" in text
+    assert "在“第三方模型供应商”中填写" in text
     assert "## 命令行速查" in text
     assert "python -m codex_mate launch --no-native-feature-sync" in text
     assert "## 数据与备份位置" in text
     assert "~/.codex-mate/settings.json" in text
-    assert "~/.codex/codex_mate_auth_backups/" in text
+    assert "~/.codex/codex_mate_auth_backups/" not in text
     assert "~/.codex/sessions/**/rollout-*.jsonl" in text
 
 
@@ -105,30 +105,13 @@ def test_readme_describes_mobile_remote_troubleshooting():
     text = Path("README.md").read_text(encoding="utf-8")
 
     assert "### 移动端或 Remote 入口不见了" in text
-    assert "### Provider 模式" in text
-    assert "供应商配置" in text
-    assert "切换供应商" in text
-    assert "普通用户只需要" in text
-    assert "provider_profile" in text
-    assert "“官方登录态保护”区域会继续显示当前状态" in text
-    assert "~/.codex-mate/settings.json" in text
-    assert "官方登录态保护" in text
-    assert "强制注入" in text
-    assert "我已登录，重新检测" in text
-    assert "API Key 已保存" in text
-    assert "先把第三方 API Key 写进 provider" in text
     assert '"mobile_remote"' in text
-    assert '"login_preserving_provider"' in text
     assert '"provider_mode"' in text
-    assert '"mode": "mixed-api"' in text
+    assert '"mode": "official"' in text
     assert '"auth_mode": "chatgpt"' in text
     assert '"remote_feature_flags"' in text
-    assert "python -m codex_mate provider-mode status --json" in text
-    assert "python -m codex_mate provider-mode official" in text
-    assert "python -m codex_mate provider-mode mixed-api" in text
-    assert "python -m codex_mate provider-mode pure-api" in text
-    assert "experimental_bearer_token" in text
-    assert "requires_openai_auth = true" in text
+    assert "provider-mode" not in text
+    assert "登录模式切换" in text
     assert "local_remote_dropdown = true" in text
     assert "remote_feature_*_is_not_true" in text
     assert "auth_mode_is_not_chatgpt" in text
@@ -181,9 +164,7 @@ def test_readme_describes_in_app_update_controls():
 def test_readme_describes_export_provider_crud_and_scroll_restore():
     text = Path("README.md").read_text(encoding="utf-8")
 
-    assert "role-specific-plugins" in text
-    assert "Product Design" in text
-    assert "Role-Specific Plugins" in text
+    assert "role-specific-plugins" not in text
     assert "导出当前对话为 Markdown" in text
     assert "移动会话到普通对话或其他项目" in text
     assert "第三方模型供应商" in text

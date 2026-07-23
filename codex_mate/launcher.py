@@ -20,7 +20,7 @@ from codex_mate.markdown_export import MarkdownExportService
 from codex_mate.model_router import LocalResponsesRouter
 from codex_mate.models import DeleteResult, DeleteStatus, SessionRef
 from codex_mate.storage_adapter import SQLiteStorageAdapter
-from codex_mate import __version__, model_router, native_features, runtime, updater
+from codex_mate import __version__, model_router, runtime, updater
 
 
 class ApiFirstDeleteService:
@@ -139,18 +139,6 @@ class ApiFirstDeleteService:
 
     def backend_status(self) -> dict[str, object]:
         return {"status": "ok", "message": "后端已连接", "version": __version__}
-
-    def auth_enhancement_mode_status(self) -> dict[str, object]:
-        return native_features.auth_enhancement_mode_status()
-
-    def set_auth_enhancement_mode(self, mode: str) -> dict[str, object]:
-        return native_features.set_auth_enhancement_mode(mode=mode)
-
-    def provider_profile_status(self) -> dict[str, object]:
-        return native_features.provider_profile_status()
-
-    def apply_provider_profile(self, profile: dict[str, object]) -> dict[str, object]:
-        return native_features.apply_provider_profile(profile=profile)
 
     def model_router_providers(self) -> dict[str, object]:
         return model_router.providers_status()
@@ -541,18 +529,6 @@ def shutdown_helper(server: HelperServer) -> None:
     server.server_close()
 
 
-def native_feature_result_requires_restart(result: dict[str, object] | None) -> bool:
-    return isinstance(result, dict) and result.get("status") == "updated"
-
-
-def restart_running_codex_for_native_feature_change(debug_port: int) -> None:
-    if sys.platform == "win32":
-        prepare_windows_codex_relaunch(debug_port, force_restart=True)
-        return
-    if sys.platform == "darwin":
-        prepare_macos_codex_relaunch(debug_port, force_restart=True)
-
-
 def inject_with_retry(
     debug_port: int,
     script_path: Path,
@@ -591,36 +567,6 @@ def launch_and_inject(app_dir: Path | None, db_path: Path | None, backup_dir: Pa
     debug_port = select_windows_loopback_port(debug_port)
     helper_port = select_windows_loopback_port(helper_port)
     prepare_windows_codex_relaunch(debug_port)
-    native_feature_results: list[dict[str, object]] = []
-    try:
-        native_feature_results.append(native_features.ensure_bundled_plugin_marketplace_cache(app_dir=resolved_app_dir))
-    except Exception as exc:
-        try:
-            from codex_mate import watcher
-
-            watcher.log(f"bundled plugin cache sync skipped: {exc}")
-        except Exception:
-            pass
-    try:
-        native_feature_results.append(native_features.ensure_curated_plugin_marketplace_registered())
-    except Exception as exc:
-        try:
-            from codex_mate import watcher
-
-            watcher.log(f"curated plugin marketplace registration skipped: {exc}")
-        except Exception:
-            pass
-    try:
-        native_feature_results.append(native_features.ensure_role_specific_plugin_marketplace_registered())
-    except Exception as exc:
-        try:
-            from codex_mate import watcher
-
-            watcher.log(f"role-specific plugin marketplace registration skipped: {exc}")
-        except Exception:
-            pass
-    if any(native_feature_result_requires_restart(result) for result in native_feature_results) and cdp_port_ready(debug_port):
-        restart_running_codex_for_native_feature_change(debug_port)
     responses_router = LocalResponsesRouter()
     if responses_router.is_enabled() and not model_router.catalog_path_for().is_file():
         try:
@@ -694,16 +640,6 @@ def handle_bridge_request(service: ApiFirstDeleteService, path: str, payload: di
         return service.thread_sort_keys(sessions)
     if path == "/backend/status":
         return service.backend_status()
-    if path == "/auth-enhancement-mode/status":
-        return service.auth_enhancement_mode_status()
-    if path == "/auth-enhancement-mode/set":
-        return service.set_auth_enhancement_mode(str(payload.get("mode", "")))
-    if path == "/provider-profile/status":
-        return service.provider_profile_status()
-    if path == "/provider-profile/apply":
-        raw_profile = payload.get("profile", {})
-        profile = raw_profile if isinstance(raw_profile, dict) else {}
-        return service.apply_provider_profile(profile)
     if path == "/model-router/providers":
         return service.model_router_providers()
     if path == "/model-router/provider/save":
