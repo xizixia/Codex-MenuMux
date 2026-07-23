@@ -67,6 +67,8 @@ def test_install_emergency_recovery_script_is_clickable_and_has_independent_fall
     assert 'model_provider = \\"openai\\"' in text
     assert "openai_base_url" in text
     assert 'tell application "ChatGPT" to quit' in text
+    assert 'tell application id "com.openai.codex" to quit' in text
+    assert text.count("python.*-m codex_mate launch") == 2
     assert subprocess.run(["/bin/zsh", "-n", str(path)], check=False).returncode == 0
 
 

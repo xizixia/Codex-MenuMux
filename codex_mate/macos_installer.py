@@ -73,6 +73,8 @@ if [[ -f "$launch_agent" ]]; then
 fi
 pkill -f 'python.*-m codex_mate watch' >/dev/null 2>&1 || true
 pkill -f 'CodexMate watch' >/dev/null 2>&1 || true
+pkill -f 'python.*-m codex_mate launch' >/dev/null 2>&1 || true
+pkill -f 'CodexMate launch' >/dev/null 2>&1 || true
 
 fallback_official_config() {{
   local config="$HOME/.codex/config.toml"
@@ -126,6 +128,7 @@ pkill -f 'CodexMate launch' >/dev/null 2>&1 || true
 
 /usr/bin/osascript -e 'tell application "ChatGPT" to quit' >/dev/null 2>&1 || true
 /usr/bin/osascript -e 'tell application "Codex" to quit' >/dev/null 2>&1 || true
+/usr/bin/osascript -e 'tell application id "com.openai.codex" to quit' >/dev/null 2>&1 || true
 for _ in {{1..20}}; do
   if ! /usr/bin/pgrep -f '/(ChatGPT|Codex)\.app/Contents/MacOS/(ChatGPT|Codex)( |$)' >/dev/null 2>&1; then
     break

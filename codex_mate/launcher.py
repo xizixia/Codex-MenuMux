@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import ctypes
+import json
 import plistlib
 import socket
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
@@ -189,6 +191,34 @@ class ApiFirstDeleteService:
 
 class InjectedHelperServer(HelperServer):
     bridge_socket: Any = None
+
+
+class BorrowedHelperServer:
+    """A launcher-side handle for a helper owned by the persistent watcher."""
+
+    bridge_socket: Any = None
+
+    def __init__(self, port: int, service: ApiFirstDeleteService, responses_router: LocalResponsesRouter):
+        self.port = port
+        self.service = service
+        self.model_router = responses_router
+
+    def shutdown(self) -> None:
+        return
+
+    def server_close(self) -> None:
+        self.model_router.close()
+
+
+def codex_mate_helper_ready(port: int) -> bool:
+    request = urllib.request.Request(f"http://127.0.0.1:{port}/health", method="GET")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=1) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError, urllib.error.URLError):
+        return False
+    return payload.get("ok") is True and payload.get("service") == "codex-mate"
 
 
 def _can_bind_loopback_port(port: int) -> bool:
@@ -560,7 +590,14 @@ def inject_with_retry(
     raise RuntimeError("Codex injection failed")
 
 
-def launch_and_inject(app_dir: Path | None, db_path: Path | None, backup_dir: Path, debug_port: int, helper_port: int) -> tuple[HelperServer, Any]:
+def launch_and_inject(
+    app_dir: Path | None,
+    db_path: Path | None,
+    backup_dir: Path,
+    debug_port: int,
+    helper_port: int,
+    reuse_helper: bool = False,
+) -> tuple[HelperServer | BorrowedHelperServer, Any]:
     resolved_app_dir = resolve_codex_app_dir(app_dir)
     if resolved_app_dir is None:
         raise RuntimeError("Codex App directory not found")
@@ -579,7 +616,11 @@ def launch_and_inject(app_dir: Path | None, db_path: Path | None, backup_dir: Pa
             except Exception:
                 pass
     service = ApiFirstDeleteService(UnavailableApiAdapter(), db_path, backup_dir)
-    server = start_helper(service, port=helper_port, responses_router=responses_router)
+    server: HelperServer | BorrowedHelperServer
+    if reuse_helper and codex_mate_helper_ready(helper_port):
+        server = BorrowedHelperServer(helper_port, service, responses_router)
+    else:
+        server = start_helper(service, port=helper_port, responses_router=responses_router)
     codex_proc = None
     try:
         if not cdp_port_ready(debug_port):

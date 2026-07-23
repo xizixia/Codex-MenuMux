@@ -4,6 +4,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol
 
+from codex_mate import __version__
 from codex_mate.model_router import LocalResponsesRouter, ModelRouterError, SUPPORTED_RESPONSE_PATHS
 from codex_mate.models import DeleteResult, DeleteStatus, SessionRef
 
@@ -68,7 +69,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_websocket_fallback()
             return
         if self.path == "/health":
-            self._send_json({"ok": True})
+            self._send_json({"ok": True, "service": "codex-mate", "version": __version__})
             return
         if self.server.model_router is not None and self.path.split("?", 1)[0].rstrip("/") in {"/models", "/v1/models"}:
             self._send_json(self.server.model_router.models_payload())

@@ -32,6 +32,7 @@ def add_launch_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--helper-port", type=int, default=57321)
     parser.add_argument("--no-history-sync", action="store_true", help="Skip Codex local history provider/model sync before launch")
     parser.add_argument("--no-native-feature-sync", action="store_true", help="Skip enabling native Codex mobile/remote feature flags before launch")
+    parser.add_argument("--reuse-helper", action="store_true", help=argparse.SUPPRESS)
 
 
 def add_history_arguments(parser: argparse.ArgumentParser) -> None:
@@ -243,7 +244,14 @@ def run_launch(args: argparse.Namespace) -> int:
         sync_history_before_launch(args)
     maybe_print_update_notice()
     try:
-        server, codex_proc = launch_and_inject(args.app_dir, args.db, args.backup_dir, args.debug_port, args.helper_port)
+        server, codex_proc = launch_and_inject(
+            args.app_dir,
+            args.db,
+            args.backup_dir,
+            args.debug_port,
+            args.helper_port,
+            args.reuse_helper,
+        )
     except Exception as exc:
         log_launch_failure(exc)
         raise

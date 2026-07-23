@@ -197,7 +197,14 @@ def test_spawn_launcher_detaches_on_macos(monkeypatch):
 
     watcher.spawn_launcher()
 
-    assert calls[0][0] == ["/usr/local/bin/python3", "-m", "codex_mate", "launch", "--no-history-sync"]
+    assert calls[0][0] == [
+        "/usr/local/bin/python3",
+        "-m",
+        "codex_mate",
+        "launch",
+        "--no-history-sync",
+        "--reuse-helper",
+    ]
     assert calls[0][1]["start_new_session"] is True
 
 
@@ -211,7 +218,14 @@ def test_spawn_launcher_windows_flags_are_cross_platform_safe(monkeypatch, tmp_p
 
     watcher.spawn_launcher()
 
-    assert calls[0][0] == [str(fake_python), "-m", "codex_mate", "launch", "--no-history-sync"]
+    assert calls[0][0] == [
+        str(fake_python),
+        "-m",
+        "codex_mate",
+        "launch",
+        "--no-history-sync",
+        "--reuse-helper",
+    ]
     assert "creationflags" in calls[0][1]
     assert calls[0][1]["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
 
@@ -232,9 +246,29 @@ def test_spawn_launcher_passes_app_dir_to_launch_command(monkeypatch, tmp_path):
         "codex_mate",
         "launch",
         "--no-history-sync",
+        "--reuse-helper",
         "--app-dir",
         str(app_dir),
     ]
+
+
+def test_refresh_persistent_helper_starts_router_when_enabled(monkeypatch):
+    server = object()
+    monkeypatch.setattr(watcher, "persistent_router_enabled", lambda: True)
+    monkeypatch.setattr(watcher, "helper_listening", lambda port: False)
+    monkeypatch.setattr(watcher, "start_persistent_helper", lambda port: server)
+
+    assert watcher.refresh_persistent_helper(None, 57321) is server
+
+
+def test_refresh_persistent_helper_stops_router_when_disabled(monkeypatch):
+    server = object()
+    stopped = []
+    monkeypatch.setattr(watcher, "persistent_router_enabled", lambda: False)
+    monkeypatch.setattr(watcher, "stop_persistent_helper", lambda value: stopped.append(value))
+
+    assert watcher.refresh_persistent_helper(server, 57321) is None
+    assert stopped == [server]
 
 
 def test_parse_windows_codex_process_details_extracts_pid_and_app_dir():

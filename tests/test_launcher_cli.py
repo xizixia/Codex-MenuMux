@@ -740,6 +740,52 @@ def test_launch_and_inject_attaches_without_reopening_when_cdp_is_already_ready(
     assert launched == []
 
 
+def test_launch_and_inject_reuses_persistent_codex_mate_helper(monkeypatch, tmp_path):
+    monkeypatch.setattr(launcher, "resolve_codex_app_dir", lambda app_dir=None: tmp_path)
+    monkeypatch.setattr(launcher, "prepare_windows_codex_relaunch", lambda debug_port: None)
+    monkeypatch.setattr(launcher, "cdp_port_ready", lambda debug_port: True)
+    monkeypatch.setattr(launcher, "codex_mate_helper_ready", lambda port: True)
+    monkeypatch.setattr(
+        launcher,
+        "start_helper",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("persistent helper should be reused")),
+    )
+    monkeypatch.setattr(launcher, "inject_with_retry", lambda *args, **kwargs: {"result": {}})
+
+    server, proc = launcher.launch_and_inject(
+        None,
+        None,
+        tmp_path / "backups",
+        9229,
+        57321,
+        reuse_helper=True,
+    )
+
+    assert isinstance(server, launcher.BorrowedHelperServer)
+    assert server.port == 57321
+    assert proc is None
+
+
+def test_codex_mate_helper_ready_rejects_unidentified_service(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return b'{"ok":true}'
+
+    class Opener:
+        def open(self, request, timeout):
+            return Response()
+
+    monkeypatch.setattr(launcher.urllib.request, "build_opener", lambda *args: Opener())
+
+    assert launcher.codex_mate_helper_ready(57321) is False
+
+
 def test_cli_stops_existing_windows_launchers_before_launch(monkeypatch):
     commands = []
     monkeypatch.setattr(cli.sys, "platform", "win32")

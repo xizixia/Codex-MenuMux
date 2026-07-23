@@ -111,6 +111,47 @@ def helper_listening(port: int) -> bool:
     return cdp_listening(port)
 
 
+def persistent_router_enabled() -> bool:
+    return model_router.router_enabled(codex_mate_home=data_root())
+
+
+def start_persistent_helper(helper_port: int = DEFAULT_HELPER_PORT):
+    """Keep the Responses router available even while the Codex window is closed."""
+    if not persistent_router_enabled() or helper_listening(helper_port):
+        return None
+    from codex_mate.api_adapter import UnavailableApiAdapter
+    from codex_mate.launcher import ApiFirstDeleteService, start_helper
+    from codex_mate.model_router import LocalResponsesRouter
+
+    service = ApiFirstDeleteService(UnavailableApiAdapter(), None, data_root() / "backups")
+    try:
+        server = start_helper(service, port=helper_port, responses_router=LocalResponsesRouter())
+    except OSError as exc:
+        log(f"persistent helper could not bind {helper_port}: {exc}")
+        return None
+    log(f"persistent helper is up on {helper_port}")
+    return server
+
+
+def stop_persistent_helper(server) -> None:
+    if server is None:
+        return
+    from codex_mate.launcher import shutdown_helper
+
+    shutdown_helper(server)
+
+
+def refresh_persistent_helper(server, helper_port: int = DEFAULT_HELPER_PORT):
+    if not persistent_router_enabled():
+        stop_persistent_helper(server)
+        return None
+    if server is not None and helper_listening(helper_port):
+        return server
+    if server is not None:
+        stop_persistent_helper(server)
+    return start_persistent_helper(helper_port)
+
+
 def takeover_grace_seconds() -> float:
     return MACOS_TAKEOVER_GRACE_SECONDS if sys.platform == "darwin" else TAKEOVER_GRACE_SECONDS
 
@@ -333,7 +374,7 @@ def spawn_launcher(app_dir: Path | None = None) -> subprocess.Popen | None:
     # The watcher already runs sync_history_before_takeover() before spawning the
     # launcher. Skipping the launch-time sync keeps takeover latency within the
     # CDP/helper wait budget and avoids killing the relaunch before injection.
-    launch_args = ["launch", "--no-history-sync"]
+    launch_args = ["launch", "--no-history-sync", "--reuse-helper"]
     if app_dir is not None:
         launch_args.extend(["--app-dir", str(app_dir)])
     args = runtime.command_args(*launch_args, prefer_pythonw=True)
@@ -508,16 +549,22 @@ def watch_loop(debug_port: int = 9229, helper_port: int = DEFAULT_HELPER_PORT) -
     next_history_check_at = 0.0
     candidate_pids: tuple[int, ...] | None = None
     candidate_since = 0.0
+    persistent_helper = None
 
     try:
         while True:
             try:
                 if watcher_disabled_flag().exists():
+                    if persistent_helper is not None:
+                        stop_persistent_helper(persistent_helper)
+                        persistent_helper = None
                     if last_state != "disabled":
                         log("disabled flag present; idling")
                     last_state = "disabled"
                     time.sleep(WATCHER_INTERVAL_SECONDS)
                     continue
+
+                persistent_helper = refresh_persistent_helper(persistent_helper, helper_port)
 
                 if cdp_ready(debug_port):
                     if helper_listening(helper_port):
@@ -613,6 +660,7 @@ def watch_loop(debug_port: int = 9229, helper_port: int = DEFAULT_HELPER_PORT) -
 
             time.sleep(WATCHER_INTERVAL_SECONDS)
     finally:
+        stop_persistent_helper(persistent_helper)
         release_watcher_lock(lock_handle)
 
 

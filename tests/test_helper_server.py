@@ -84,6 +84,23 @@ def post_json(url, payload):
         return json.loads(response.read().decode("utf-8"))
 
 
+def test_helper_server_health_identifies_codex_mate():
+    service = FakeDeleteService()
+    server = HelperServer("127.0.0.1", 0, service)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{server.port}/health", timeout=3) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    finally:
+        server.shutdown()
+        thread.join(timeout=3)
+
+    assert payload["ok"] is True
+    assert payload["service"] == "codex-mate"
+    assert payload["version"]
+
+
 def test_helper_server_delete_and_undo():
     service = FakeDeleteService()
     server = HelperServer("127.0.0.1", 0, service)
