@@ -132,19 +132,30 @@ def test_service_applies_provider_profile(monkeypatch, tmp_path):
     assert calls == [(None, profile)]
 
 
-def test_service_routes_cc_switch_provider_actions(monkeypatch, tmp_path):
+def test_service_routes_model_router_provider_actions(monkeypatch, tmp_path):
     calls = []
 
-    monkeypatch.setattr(launcher.native_features, "cc_switch_providers_status", lambda: {"status": "ok", "providers": [{"source_id": "p1"}]})
-    monkeypatch.setattr(launcher.native_features, "apply_cc_switch_provider", lambda *, source_id: calls.append(source_id) or {"status": "updated", "source_id": source_id})
+    monkeypatch.setattr(launcher.model_router, "providers_status", lambda: {"status": "ok", "providers": [{"id": "p1"}]})
+    monkeypatch.setattr(launcher.model_router, "save_provider", lambda *, provider_data: calls.append(("save", provider_data)) or {"status": "updated"})
+    monkeypatch.setattr(launcher.model_router, "delete_provider", lambda *, provider_id: calls.append(("delete", provider_id)) or {"status": "updated"})
+    monkeypatch.setattr(launcher.model_router, "discover_models_for_provider", lambda *, provider_id: calls.append(("discover", provider_id)) or {"status": "updated"})
+    monkeypatch.setattr(launcher.model_router, "restore_last_provider_backup", lambda: calls.append(("undo", "")) or {"status": "updated"})
     service = launcher.ApiFirstDeleteService(launcher.UnavailableApiAdapter(), None, tmp_path)
 
-    providers = service.cc_switch_providers()
-    applied = service.apply_cc_switch_provider("p1")
+    providers = service.model_router_providers()
+    saved = service.save_model_router_provider({"id": "p1"})
+    deleted = service.delete_model_router_provider("p1")
+    discovered = service.discover_model_router_provider("p1")
+    undone = service.undo_model_router_provider()
 
-    assert providers["providers"] == [{"source_id": "p1"}]
-    assert applied == {"status": "updated", "source_id": "p1"}
-    assert calls == ["p1"]
+    assert providers["providers"] == [{"id": "p1"}]
+    assert saved == deleted == discovered == undone == {"status": "updated"}
+    assert calls == [
+        ("save", {"id": "p1"}),
+        ("delete", "p1"),
+        ("discover", "p1"),
+        ("undo", ""),
+    ]
 
 
 def test_update_service_runs_one_click_update(monkeypatch, tmp_path):
@@ -320,19 +331,34 @@ def test_bridge_routes_provider_profile(tmp_path):
     assert applied == {"status": "updated", "profile": profile}
 
 
-def test_bridge_routes_cc_switch_provider_actions(tmp_path):
+def test_bridge_routes_model_router_provider_actions(tmp_path):
     class Service:
-        def cc_switch_providers(self):
-            return {"status": "ok", "providers": [{"source_id": "p1"}]}
+        def model_router_providers(self):
+            return {"status": "ok", "providers": [{"id": "p1"}]}
 
-        def apply_cc_switch_provider(self, source_id):
-            return {"status": "updated", "source_id": source_id}
+        def save_model_router_provider(self, provider):
+            return {"status": "updated", "provider": provider}
 
-    providers = launcher.handle_bridge_request(Service(), "/cc-switch/providers", {})
-    applied = launcher.handle_bridge_request(Service(), "/cc-switch/apply", {"source_id": "p1"})
+        def delete_model_router_provider(self, provider_id):
+            return {"status": "updated", "deleted_provider": provider_id}
 
-    assert providers["providers"] == [{"source_id": "p1"}]
-    assert applied == {"status": "updated", "source_id": "p1"}
+        def discover_model_router_provider(self, provider_id):
+            return {"status": "updated", "provider_id": provider_id}
+
+        def undo_model_router_provider(self):
+            return {"status": "updated", "undone": True}
+
+    providers = launcher.handle_bridge_request(Service(), "/model-router/providers", {})
+    saved = launcher.handle_bridge_request(Service(), "/model-router/provider/save", {"provider": {"id": "p1"}})
+    deleted = launcher.handle_bridge_request(Service(), "/model-router/provider/delete", {"provider_id": "p1"})
+    discovered = launcher.handle_bridge_request(Service(), "/model-router/provider/discover", {"provider_id": "p1"})
+    undone = launcher.handle_bridge_request(Service(), "/model-router/provider/undo", {})
+
+    assert providers["providers"] == [{"id": "p1"}]
+    assert saved == {"status": "updated", "provider": {"id": "p1"}}
+    assert deleted == {"status": "updated", "deleted_provider": "p1"}
+    assert discovered == {"status": "updated", "provider_id": "p1"}
+    assert undone == {"status": "updated", "undone": True}
 
 
 def test_bridge_routes_session_move_and_sort_keys(tmp_path):

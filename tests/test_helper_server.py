@@ -13,7 +13,10 @@ class FakeDeleteService:
         self.undone = []
         self.archived_title_queries = []
         self.moved = []
-        self.cc_switch_applied = []
+        self.saved_model_router_providers = []
+        self.deleted_model_router_providers = []
+        self.discovered_model_router_providers = []
+        self.model_router_provider_undo_count = 0
 
     def delete(self, session: SessionRef):
         self.deleted.append(session)
@@ -51,17 +54,24 @@ class FakeDeleteService:
     def apply_provider_profile(self, profile: dict[str, object]):
         return {"status": "updated", "profile": profile, "auth_enhancement_mode": "loginPreserving"}
 
-    def cc_switch_providers(self):
-        return {"status": "ok", "providers": [{"source_id": "p1", "name": "Relay"}]}
+    def model_router_providers(self):
+        return {"status": "ok", "providers": [{"id": "p1", "name": "Relay"}], "can_undo": True}
 
-    def apply_cc_switch_provider(self, source_id: str):
-        self.cc_switch_applied.append(source_id)
-        return {
-            "status": "updated",
-            "source_id": source_id,
-            "profile": {"provider": "jmrai"},
-            "auth_enhancement_mode": "loginPreserving",
-        }
+    def save_model_router_provider(self, provider: dict[str, object]):
+        self.saved_model_router_providers.append(provider)
+        return {"status": "updated", "provider": provider, "hot_reload": True}
+
+    def delete_model_router_provider(self, provider_id: str):
+        self.deleted_model_router_providers.append(provider_id)
+        return {"status": "updated", "deleted_provider": provider_id, "restart_required": True}
+
+    def discover_model_router_provider(self, provider_id: str):
+        self.discovered_model_router_providers.append(provider_id)
+        return {"status": "updated", "discovered_models": ["gpt-test"], "restart_required": True}
+
+    def undo_model_router_provider(self):
+        self.model_router_provider_undo_count += 1
+        return {"status": "updated", "restart_required": True}
 
     def move_thread_workspace(self, session: SessionRef, target_cwd: str):
         self.moved.append((session, target_cwd))
@@ -225,25 +235,34 @@ def test_helper_server_routes_provider_profile():
     assert applied["status"] == "updated"
 
 
-def test_helper_server_routes_cc_switch_provider_actions():
+def test_helper_server_routes_model_router_provider_actions():
     service = FakeDeleteService()
     server = HelperServer("127.0.0.1", 0, service)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         base = f"http://127.0.0.1:{server.port}"
-        providers = post_json(base + "/cc-switch/providers", {})
-        applied = post_json(base + "/cc-switch/apply", {"source_id": "p1"})
+        providers = post_json(base + "/model-router/providers", {})
+        saved = post_json(
+            base + "/model-router/provider/save",
+            {"provider": {"id": "p1", "base_url": "https://relay.example/v1"}},
+        )
+        deleted = post_json(base + "/model-router/provider/delete", {"provider_id": "p1"})
+        discovered = post_json(base + "/model-router/provider/discover", {"provider_id": "p1"})
+        undone = post_json(base + "/model-router/provider/undo", {})
     finally:
         server.shutdown()
         thread.join(timeout=3)
 
-    assert providers["providers"] == [{"source_id": "p1", "name": "Relay"}]
-    assert applied["status"] == "updated"
-    assert applied["source_id"] == "p1"
-    assert applied["profile"]["provider"] == "jmrai"
-    assert applied["auth_enhancement_mode"] == "loginPreserving"
-    assert service.cc_switch_applied == ["p1"]
+    assert providers["providers"] == [{"id": "p1", "name": "Relay"}]
+    assert saved["hot_reload"] is True
+    assert deleted["deleted_provider"] == "p1"
+    assert discovered["discovered_models"] == ["gpt-test"]
+    assert undone["restart_required"] is True
+    assert service.saved_model_router_providers == [{"id": "p1", "base_url": "https://relay.example/v1"}]
+    assert service.deleted_model_router_providers == ["p1"]
+    assert service.discovered_model_router_providers == ["p1"]
+    assert service.model_router_provider_undo_count == 1
 
 
 def test_helper_server_routes_session_move_and_sort_keys():

@@ -753,7 +753,7 @@
         gap: 12px;
         padding: 12px;
       }
-      .codex-mate-cc-switch-card {
+      .codex-mate-router-provider-card {
         display: grid;
         gap: 10px;
         border: 1px solid var(--codex-mate-popover-border);
@@ -761,37 +761,44 @@
         background: var(--codex-mate-card-bg);
         padding: 11px 12px;
       }
-      .codex-mate-cc-switch-header {
+      .codex-mate-router-provider-header,
+      .codex-mate-router-provider-actions {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
       }
-      .codex-mate-cc-switch-title {
+      .codex-mate-router-provider-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .codex-mate-router-provider-title {
         color: var(--codex-mate-popover-fg);
         font-size: 13px;
         font-weight: 650;
         line-height: 18px;
       }
-      .codex-mate-cc-switch-description,
-      .codex-mate-cc-switch-status,
-      .codex-mate-cc-switch-meta {
+      .codex-mate-router-provider-description,
+      .codex-mate-router-provider-status,
+      .codex-mate-router-provider-meta,
+      .codex-mate-router-provider-note {
         color: var(--codex-mate-popover-muted);
         font-size: 12px;
         line-height: 1.45;
       }
-      .codex-mate-cc-switch-status[data-status="ok"] { color: var(--codex-mate-status-ok); }
-      .codex-mate-cc-switch-status[data-status="failed"] { color: var(--codex-mate-status-failed); }
-      .codex-mate-cc-switch-status[data-status="checking"],
-      .codex-mate-cc-switch-status[data-status="saving"] { color: var(--codex-mate-status-checking); }
-      .codex-mate-cc-switch-list {
+      .codex-mate-router-provider-status[data-status="ok"] { color: var(--codex-mate-status-ok); }
+      .codex-mate-router-provider-status[data-status="failed"] { color: var(--codex-mate-status-failed); }
+      .codex-mate-router-provider-status[data-status="checking"],
+      .codex-mate-router-provider-status[data-status="saving"] { color: var(--codex-mate-status-checking); }
+      .codex-mate-router-provider-list {
         display: grid;
         gap: 8px;
         max-height: 190px;
         overflow-y: auto;
         padding-right: 2px;
       }
-      .codex-mate-cc-switch-empty {
+      .codex-mate-router-provider-empty {
         border: 1px dashed var(--codex-mate-popover-border);
         border-radius: 8px;
         color: var(--codex-mate-popover-muted);
@@ -799,7 +806,7 @@
         font-size: 12px;
         line-height: 1.45;
       }
-      .codex-mate-cc-switch-item {
+      .codex-mate-router-provider-item {
         display: grid;
         grid-template-columns: 1fr auto;
         align-items: center;
@@ -809,14 +816,14 @@
         background: var(--codex-mate-popover-bg);
         padding: 9px 10px;
       }
-      .codex-mate-cc-switch-name {
+      .codex-mate-router-provider-name {
         color: var(--codex-mate-popover-fg);
         font-size: 13px;
         font-weight: 600;
         line-height: 18px;
         word-break: break-word;
       }
-      .codex-mate-cc-switch-badge {
+      .codex-mate-router-provider-badge {
         display: inline-flex;
         align-items: center;
         min-height: 20px;
@@ -828,6 +835,48 @@
         font-size: 11px;
         line-height: 18px;
         margin-left: 6px;
+      }
+      .codex-mate-router-provider-editor {
+        display: grid;
+        gap: 10px;
+        border-top: 1px solid var(--codex-mate-popover-border);
+        padding-top: 10px;
+      }
+      .codex-mate-router-provider-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .codex-mate-router-provider-field {
+        display: grid;
+        gap: 5px;
+      }
+      .codex-mate-router-provider-field[data-wide="true"] {
+        grid-column: 1 / -1;
+      }
+      .codex-mate-router-provider-field span {
+        color: var(--codex-mate-popover-muted);
+        font-size: 12px;
+      }
+      .codex-mate-router-provider-field input,
+      .codex-mate-router-provider-field textarea {
+        width: 100%;
+        min-height: 34px;
+        border: 1px solid var(--codex-mate-input-border);
+        border-radius: 7px;
+        background: var(--codex-mate-input-bg);
+        color: var(--codex-mate-input-fg);
+        color-scheme: light;
+        padding: 6px 8px;
+        font: 13px/18px system-ui, sans-serif;
+        letter-spacing: 0;
+      }
+      .codex-mate-router-provider-field textarea {
+        min-height: 76px;
+        resize: vertical;
+      }
+      .codex-mate-router-provider-field input:disabled {
+        opacity: .6;
       }
       .codex-mate-provider-modes {
         display: grid;
@@ -902,8 +951,12 @@
         .codex-mate-provider-modes,
         .codex-mate-provider-grid,
         .codex-mate-auth-steps,
-        .codex-mate-cc-switch-item {
+        .codex-mate-router-provider-item,
+        .codex-mate-router-provider-grid {
           grid-template-columns: 1fr;
+        }
+        .codex-mate-router-provider-field[data-wide="true"] {
+          grid-column: auto;
         }
       }
               .codex-mate-row {
@@ -1116,7 +1169,7 @@
       button.setAttribute(
         "title",
         mode === "loginPreserving" && !providerApiReady
-          ? "先在供应商配置或 CC Switch 中保存第三方 API Key。"
+          ? "先在供应商配置中保存第三方 API Key。"
           : mode === "loginPreserving" && !providerConfigReady
             ? "点击后先把第三方 API Key 写入 provider，再登录 ChatGPT。"
           : mode === "loginPreserving" && !loginReady
@@ -1296,116 +1349,238 @@
     scan();
   }
 
-  let codexMateCcSwitchStatus = { status: "checking", message: "正在读取 CC Switch 供应商…" };
-  let codexMateCcSwitchPayload = null;
-  let codexMateCcSwitchApplyingSourceId = "";
+  let codexMateRouterProviderStatus = { status: "checking", message: "正在读取第三方模型供应商…" };
+  let codexMateRouterProviderPayload = null;
+  let codexMateRouterProviderEditingId = "";
 
-  function ccSwitchModeLabel(mode) {
-    if (mode === "official") return "官方登录";
-    if (mode === "mixed-api") return "官方登录 + 第三方 API";
-    if (mode === "pure-api") return "纯 API";
-    return "未知模式";
+  function routerProviderFieldValue(field) {
+    const input = document.querySelector(`[data-codex-mate-router-provider-field="${field}"]`);
+    return input?.value?.trim?.() || "";
   }
 
-  function ccSwitchProviderMeta(provider) {
-    const parts = [ccSwitchModeLabel(provider?.mode)];
-    if (provider?.base_url) parts.push(provider.base_url);
-    if (provider?.wire_api) parts.push(`Wire API: ${provider.wire_api}`);
-    parts.push(provider?.api_key_present ? "已保存 API Key" : "无 API Key");
-    return parts.filter(Boolean).join(" · ");
+  function setRouterProviderFieldValue(field, value) {
+    const input = document.querySelector(`[data-codex-mate-router-provider-field="${field}"]`);
+    if (input) input.value = value || "";
   }
 
-  function renderCcSwitchProviders() {
-    const status = codexMateCcSwitchStatus.status || "ok";
-    const providers = Array.isArray(codexMateCcSwitchPayload?.providers) ? codexMateCcSwitchPayload.providers : [];
-    document.querySelectorAll("[data-codex-mate-cc-switch-status]").forEach((node) => {
+  function routerProviderById(providerId) {
+    const providers = Array.isArray(codexMateRouterProviderPayload?.providers) ? codexMateRouterProviderPayload.providers : [];
+    return providers.find((provider) => String(provider?.id || "") === providerId) || null;
+  }
+
+  function fillRouterProviderForm(provider) {
+    const current = provider || {};
+    codexMateRouterProviderEditingId = String(current.id || "");
+    setRouterProviderFieldValue("id", current.id || "");
+    setRouterProviderFieldValue("name", current.name || current.id || "");
+    setRouterProviderFieldValue("base_url", current.base_url || "");
+    setRouterProviderFieldValue("api_key", "");
+    setRouterProviderFieldValue("models", Array.isArray(current.models) ? current.models.join("\n") : "");
+    const keyInput = document.querySelector('[data-codex-mate-router-provider-field="api_key"]');
+    if (keyInput) {
+      keyInput.placeholder = current.api_key_present ? "已保存，留空继续使用" : "粘贴 API Key";
+    }
+    renderRouterProviders();
+  }
+
+  function newRouterProviderForm() {
+    fillRouterProviderForm(null);
+    const idInput = document.querySelector('[data-codex-mate-router-provider-field="id"]');
+    idInput?.focus?.({ preventScroll: true });
+  }
+
+  function routerProviderMeta(provider) {
+    const models = Array.isArray(provider?.models) ? provider.models : [];
+    const parts = [
+      provider?.base_url || "未填写 Base URL",
+      `${models.length} 个模型`,
+      provider?.api_key_present ? "已保存 API Key" : "无 API Key",
+    ];
+    if (provider?.models_source === "catalog") parts.push("模型来自当前目录");
+    return parts.join(" · ");
+  }
+
+  function renderRouterProviders() {
+    const status = codexMateRouterProviderStatus.status || "ok";
+    const waiting = status === "checking" || status === "saving";
+    const providers = Array.isArray(codexMateRouterProviderPayload?.providers) ? codexMateRouterProviderPayload.providers : [];
+    document.querySelectorAll("[data-codex-mate-router-provider-status]").forEach((node) => {
       node.dataset.status = status;
-      node.textContent = codexMateCcSwitchStatus.message || codexMateCcSwitchPayload?.message || "CC Switch 供应商已同步";
+      node.textContent = codexMateRouterProviderStatus.message || "第三方模型供应商已同步";
     });
-    document.querySelectorAll("[data-codex-mate-cc-switch-refresh]").forEach((button) => {
-      button.disabled = status === "checking" || status === "saving";
+    document.querySelectorAll("[data-codex-mate-router-provider-refresh]").forEach((button) => {
+      button.disabled = waiting;
       button.textContent = status === "checking" ? "读取中…" : "刷新";
     });
-    document.querySelectorAll("[data-codex-mate-cc-switch-list]").forEach((list) => {
+    document.querySelectorAll("[data-codex-mate-router-provider-new]").forEach((button) => {
+      button.disabled = waiting;
+    });
+    document.querySelectorAll("[data-codex-mate-router-provider-undo]").forEach((button) => {
+      button.disabled = waiting || codexMateRouterProviderPayload?.can_undo !== true;
+    });
+    document.querySelectorAll("[data-codex-mate-router-provider-save]").forEach((button) => {
+      button.disabled = waiting;
+      button.textContent = status === "saving" ? "保存中…" : codexMateRouterProviderEditingId ? "保存修改" : "新增供应商";
+    });
+    const idInput = document.querySelector('[data-codex-mate-router-provider-field="id"]');
+    if (idInput) idInput.disabled = waiting || Boolean(codexMateRouterProviderEditingId);
+    document.querySelectorAll('[data-codex-mate-router-provider-field]:not([data-codex-mate-router-provider-field="id"])').forEach((input) => {
+      input.disabled = waiting;
+    });
+    document.querySelectorAll("[data-codex-mate-router-provider-list]").forEach((list) => {
       if (status === "checking" && !providers.length) {
-        list.innerHTML = `<div class="codex-mate-cc-switch-empty">正在读取 ~/.cc-switch/cc-switch.db…</div>`;
+        list.innerHTML = '<div class="codex-mate-router-provider-empty">正在读取 config.toml 和合并模型目录…</div>';
         return;
       }
       if (!providers.length) {
-        list.innerHTML = `<div class="codex-mate-cc-switch-empty">${escapeHtml(codexMateCcSwitchStatus.message || codexMateCcSwitchPayload?.message || "没有可用的 Codex 供应商。")}</div>`;
+        list.innerHTML = '<div class="codex-mate-router-provider-empty">还没有第三方模型供应商。可在下方直接新增。</div>';
         return;
       }
       list.innerHTML = providers.map((provider) => {
-        const sourceId = String(provider?.source_id || "");
-        const isApplying = status === "saving" && codexMateCcSwitchApplyingSourceId === sourceId;
-        const isCurrent = provider?.is_current === true;
-        const disabled = status === "checking" || status === "saving" || isCurrent;
-        const buttonText = isApplying ? "正在切换…" : isCurrent ? "当前启用" : "切换";
-        const badge = isCurrent ? `<span class="codex-mate-cc-switch-badge">当前</span>` : "";
+        const providerId = String(provider?.id || "");
+        const badge = provider?.selected === true ? '<span class="codex-mate-router-provider-badge">当前模型</span>' : "";
         return `
-          <div class="codex-mate-cc-switch-item">
+          <div class="codex-mate-router-provider-item">
             <div>
-              <div class="codex-mate-cc-switch-name">${escapeHtml(provider?.name || sourceId || "未命名供应商")}${badge}</div>
-              <div class="codex-mate-cc-switch-meta">${escapeHtml(ccSwitchProviderMeta(provider))}</div>
+              <div class="codex-mate-router-provider-name">${escapeHtml(provider?.name || providerId || "未命名供应商")}${badge}</div>
+              <div class="codex-mate-router-provider-meta">${escapeHtml(routerProviderMeta(provider))}</div>
             </div>
-            <button type="button" class="codex-mate-action-button" data-codex-mate-cc-switch-apply="${escapeHtml(sourceId)}"${disabled ? " disabled" : ""}>${buttonText}</button>
+            <div class="codex-mate-router-provider-actions">
+              <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-edit="${escapeHtml(providerId)}"${waiting ? " disabled" : ""}>编辑</button>
+              <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-discover="${escapeHtml(providerId)}"${waiting ? " disabled" : ""}>刷新模型</button>
+              <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-delete="${escapeHtml(providerId)}"${waiting ? " disabled" : ""}>删除</button>
+            </div>
           </div>
         `;
       }).join("");
     });
   }
 
-  async function checkCodexMateCcSwitchProviders() {
-    codexMateCcSwitchStatus = { status: "checking", message: "正在读取 CC Switch 供应商…" };
-    renderCcSwitchProviders();
-    try {
-      const result = await withTimeout(postJson("/cc-switch/providers", {}), 3500, "CC Switch 读取超时");
-      if (result?.status === "failed") throw new Error(result.message || "CC Switch 供应商读取失败");
-      codexMateCcSwitchPayload = result || null;
-      codexMateCcSwitchStatus = { status: "ok", message: result?.message || "CC Switch 供应商已同步" };
-    } catch (error) {
-      codexMateCcSwitchStatus = { status: "failed", message: bridgeErrorMessage(error, "CC Switch 供应商读取失败") };
-    }
-    renderCcSwitchProviders();
+  function readRouterProviderForm() {
+    return {
+      id: routerProviderFieldValue("id"),
+      original_id: codexMateRouterProviderEditingId,
+      name: routerProviderFieldValue("name"),
+      base_url: routerProviderFieldValue("base_url"),
+      api_key: routerProviderFieldValue("api_key"),
+      wire_api: "responses",
+      models: routerProviderFieldValue("models"),
+    };
   }
 
-  async function applyCodexMateCcSwitchProvider(sourceId) {
-    if (!sourceId) return;
-    codexMateCcSwitchApplyingSourceId = sourceId;
-    codexMateCcSwitchStatus = { status: "saving", message: "正在切换 CC Switch 供应商…" };
-    renderCcSwitchProviders();
+  async function checkCodexMateRouterProviders() {
+    codexMateRouterProviderStatus = { status: "checking", message: "正在读取第三方模型供应商…" };
+    renderRouterProviders();
     try {
-      const result = await withTimeout(postJson("/cc-switch/apply", { source_id: sourceId }), bridgeFallbackTimeoutMs("/cc-switch/apply"), "CC Switch 切换超时");
-      if (result?.status === "failed") throw new Error(result?.message || "CC Switch 供应商切换失败");
-      codexMateProviderProfileDirty = false;
-      if (result?.profile) {
-        codexMateProviderProfilePayload = result;
-        fillProviderProfileForm(result.profile);
+      const result = await withTimeout(postJson("/model-router/providers", {}), 3500, "供应商读取超时");
+      if (result?.status === "failed") throw new Error(result.message || "供应商读取失败");
+      codexMateRouterProviderPayload = result || null;
+      codexMateRouterProviderStatus = {
+        status: "ok",
+        message: result?.enabled === false
+          ? "本地模型路由尚未启用。"
+          : `已读取 ${Array.isArray(result?.providers) ? result.providers.length : 0} 个第三方模型供应商。`,
+      };
+      if (codexMateRouterProviderEditingId) {
+        const current = routerProviderById(codexMateRouterProviderEditingId);
+        if (current) fillRouterProviderForm(current);
       }
-      applyCodexMateAuthModePayload(result);
-      codexMateAuthModePayload = result || codexMateAuthModePayload;
-      codexMateAuthModeStatus = { status: "ok", message: result?.message || "官方登录态保护已同步" };
-      codexMateProviderProfileStatus = { status: "ok", message: result?.message || "供应商已切换" };
-      codexMateCcSwitchStatus = { status: "ok", message: result?.message || "CC Switch 供应商已切换" };
-      showToast(result?.message || "CC Switch 供应商已切换", null);
-      scheduleSidebarTimeRepair(0);
-      await Promise.allSettled([
-        checkCodexMateCcSwitchProviders(),
-        checkCodexMateProviderProfileStatus(),
-        checkCodexMateAuthModeStatus(),
-        checkBackendStatus(),
-      ]);
     } catch (error) {
-      codexMateCcSwitchStatus = { status: "failed", message: bridgeErrorMessage(error, "CC Switch 供应商切换失败") };
-      showToast(codexMateCcSwitchStatus.message, null);
-    } finally {
-      codexMateCcSwitchApplyingSourceId = "";
-      renderCodexMateMenu();
-      renderAuthModeStatus();
-      renderProviderProfileStatus();
-      renderCcSwitchProviders();
-      scan();
+      codexMateRouterProviderStatus = { status: "failed", message: bridgeErrorMessage(error, "供应商读取失败") };
     }
+    renderRouterProviders();
+  }
+
+  async function saveCodexMateRouterProvider() {
+    const provider = readRouterProviderForm();
+    codexMateRouterProviderStatus = { status: "saving", message: "正在保存第三方模型供应商…" };
+    renderRouterProviders();
+    try {
+      const result = await withTimeout(
+        postJson("/model-router/provider/save", { provider }),
+        bridgeFallbackTimeoutMs("/model-router/provider/save"),
+        "供应商保存超时"
+      );
+      if (result?.status === "failed") throw new Error(result?.message || "供应商保存失败");
+      codexMateRouterProviderEditingId = provider.id;
+      await checkCodexMateRouterProviders();
+      const current = routerProviderById(provider.id) || result?.provider;
+      if (current) fillRouterProviderForm(current);
+      codexMateRouterProviderStatus = { status: "ok", message: result?.message || "供应商已保存。" };
+      showToast(result?.message || "供应商已保存。", null);
+    } catch (error) {
+      codexMateRouterProviderStatus = { status: "failed", message: bridgeErrorMessage(error, "供应商保存失败") };
+      showToast(codexMateRouterProviderStatus.message, null);
+    }
+    renderRouterProviders();
+  }
+
+  async function discoverCodexMateRouterProvider(providerId) {
+    if (!providerId) return;
+    codexMateRouterProviderStatus = { status: "saving", message: `正在读取 ${providerId} 的模型列表…` };
+    renderRouterProviders();
+    try {
+      const result = await withTimeout(
+        postJson("/model-router/provider/discover", { provider_id: providerId }),
+        bridgeFallbackTimeoutMs("/model-router/provider/discover"),
+        "模型列表读取超时"
+      );
+      if (result?.status === "failed") throw new Error(result?.message || "模型列表读取失败");
+      await checkCodexMateRouterProviders();
+      codexMateRouterProviderEditingId = providerId;
+      const current = routerProviderById(providerId);
+      if (current) fillRouterProviderForm(current);
+      codexMateRouterProviderStatus = { status: "ok", message: result?.message || "模型列表已更新。" };
+      showToast(result?.message || "模型列表已更新。", null);
+    } catch (error) {
+      codexMateRouterProviderStatus = { status: "failed", message: bridgeErrorMessage(error, "模型列表读取失败") };
+      showToast(codexMateRouterProviderStatus.message, null);
+    }
+    renderRouterProviders();
+  }
+
+  async function deleteCodexMateRouterProvider(providerId) {
+    if (!providerId || !(await confirmDelete(providerId, "第三方模型供应商", "config.toml 会先自动备份。"))) return;
+    codexMateRouterProviderStatus = { status: "saving", message: `正在删除 ${providerId}…` };
+    renderRouterProviders();
+    try {
+      const result = await withTimeout(
+        postJson("/model-router/provider/delete", { provider_id: providerId }),
+        bridgeFallbackTimeoutMs("/model-router/provider/delete"),
+        "供应商删除超时"
+      );
+      if (result?.status === "failed") throw new Error(result?.message || "供应商删除失败");
+      if (codexMateRouterProviderEditingId === providerId) newRouterProviderForm();
+      await checkCodexMateRouterProviders();
+      codexMateRouterProviderStatus = { status: "ok", message: result?.message || "供应商已删除。" };
+      showToast(result?.message || "供应商已删除。", null);
+    } catch (error) {
+      codexMateRouterProviderStatus = { status: "failed", message: bridgeErrorMessage(error, "供应商删除失败") };
+      showToast(codexMateRouterProviderStatus.message, null);
+    }
+    renderRouterProviders();
+  }
+
+  async function undoCodexMateRouterProvider() {
+    codexMateRouterProviderStatus = { status: "saving", message: "正在恢复上一次 provider 配置…" };
+    renderRouterProviders();
+    try {
+      const result = await withTimeout(
+        postJson("/model-router/provider/undo", {}),
+        bridgeFallbackTimeoutMs("/model-router/provider/undo"),
+        "配置恢复超时"
+      );
+      if (result?.status === "failed") throw new Error(result?.message || "配置恢复失败");
+      codexMateRouterProviderEditingId = "";
+      await checkCodexMateRouterProviders();
+      newRouterProviderForm();
+      codexMateRouterProviderStatus = { status: "ok", message: result?.message || "上一次 provider 配置已恢复。" };
+      showToast(result?.message || "上一次 provider 配置已恢复。", null);
+    } catch (error) {
+      codexMateRouterProviderStatus = { status: "failed", message: bridgeErrorMessage(error, "配置恢复失败") };
+      showToast(codexMateRouterProviderStatus.message, null);
+    }
+    renderRouterProviders();
   }
 
   let codexMateBackendStatus = { status: "checking", message: "正在检查后端…" };
@@ -1474,8 +1649,9 @@
   function bridgeFallbackTimeoutMs(path) {
     if (path === "/backend/status") return 700;
     if (path === "/provider-profile/status" || path === "/auth-enhancement-mode/status") return 1200;
-    if (path === "/cc-switch/providers") return 1200;
-    if (path === "/cc-switch/apply") return 30000;
+    if (path === "/model-router/providers") return 1200;
+    if (path === "/model-router/provider/discover") return 30000;
+    if (path.startsWith("/model-router/provider/")) return 10000;
     return 2500;
   }
 
@@ -1587,19 +1763,37 @@
             </div>
             <div class="codex-mate-mode-row">
               <div class="codex-mate-mode-header">
-                <div class="codex-mate-mode-title">CC Switch 速切</div>
-                <div class="codex-mate-mode-description">有现成供应商时，直接切换最快。</div>
+                <div class="codex-mate-mode-title">第三方模型供应商</div>
+                <div class="codex-mate-mode-description">直接在 Codex Mate 中新增、修改或删除；不依赖外部切换工具。</div>
               </div>
-              <div class="codex-mate-cc-switch-card">
-                <div class="codex-mate-cc-switch-header">
+              <div class="codex-mate-router-provider-card">
+                <div class="codex-mate-router-provider-header">
                   <div>
-                    <div class="codex-mate-cc-switch-title">本机 Codex 供应商</div>
-                    <div class="codex-mate-cc-switch-description">读取 ~/.cc-switch/cc-switch.db。</div>
+                    <div class="codex-mate-router-provider-title">原生模型菜单供应商</div>
+                    <div class="codex-mate-router-provider-description">地址和 API Key 保存后立即生效；供应商或模型列表变化需重启 Codex 才会更新菜单。</div>
                   </div>
-                  <button type="button" class="codex-mate-action-button" data-codex-mate-cc-switch-refresh="true">刷新</button>
+                  <div class="codex-mate-router-provider-actions">
+                    <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-new="true">新建</button>
+                    <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-refresh="true">刷新</button>
+                    <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-undo="true">撤销上次修改</button>
+                  </div>
                 </div>
-                <div class="codex-mate-cc-switch-status" data-codex-mate-cc-switch-status="true" data-status="checking">正在读取 CC Switch 供应商…</div>
-                <div class="codex-mate-cc-switch-list" data-codex-mate-cc-switch-list="true"></div>
+                <div class="codex-mate-router-provider-status" data-codex-mate-router-provider-status="true" data-status="checking">正在读取第三方模型供应商…</div>
+                <div class="codex-mate-router-provider-list" data-codex-mate-router-provider-list="true"></div>
+                <div class="codex-mate-router-provider-editor">
+                  <div class="codex-mate-router-provider-grid">
+                    <label class="codex-mate-router-provider-field"><span>Provider ID</span><input data-codex-mate-router-provider-field="id" autocomplete="off" spellcheck="false" placeholder="例如 my-relay"></label>
+                    <label class="codex-mate-router-provider-field"><span>显示名称</span><input data-codex-mate-router-provider-field="name" autocomplete="off" spellcheck="false" placeholder="例如 我的中转站"></label>
+                    <label class="codex-mate-router-provider-field" data-wide="true"><span>Base URL</span><input data-codex-mate-router-provider-field="base_url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1"></label>
+                    <label class="codex-mate-router-provider-field" data-wide="true"><span>API Key</span><input data-codex-mate-router-provider-field="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key"></label>
+                    <label class="codex-mate-router-provider-field" data-wide="true"><span>模型列表（每行一个，也可用逗号分隔）</span><textarea data-codex-mate-router-provider-field="models" spellcheck="false" placeholder="gpt-5.5&#10;claude-sonnet-4-5"></textarea></label>
+                  </div>
+                  <div class="codex-mate-router-provider-note">编辑时 Provider ID 不可改名；如需改名，请新建后再删除旧项。Wire API 固定为 Responses。</div>
+                  <div class="codex-mate-router-provider-actions">
+                    <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-cancel="true">清空表单</button>
+                    <button type="button" class="codex-mate-action-button" data-codex-mate-router-provider-save="true">新增供应商</button>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="codex-mate-mode-row">
@@ -1722,14 +1916,40 @@
         void applyCodexMateProviderProfile();
         return;
       }
-      const ccSwitchRefreshButton = closestElement(event.target, "[data-codex-mate-cc-switch-refresh]");
-      if (ccSwitchRefreshButton) {
-        void checkCodexMateCcSwitchProviders();
+      const routerProviderRefreshButton = closestElement(event.target, "[data-codex-mate-router-provider-refresh]");
+      if (routerProviderRefreshButton) {
+        void checkCodexMateRouterProviders();
         return;
       }
-      const ccSwitchApplyButton = closestElement(event.target, "[data-codex-mate-cc-switch-apply]");
-      if (ccSwitchApplyButton) {
-        void applyCodexMateCcSwitchProvider(ccSwitchApplyButton.getAttribute("data-codex-mate-cc-switch-apply"));
+      const routerProviderNewButton = closestElement(event.target, "[data-codex-mate-router-provider-new], [data-codex-mate-router-provider-cancel]");
+      if (routerProviderNewButton) {
+        newRouterProviderForm();
+        return;
+      }
+      const routerProviderUndoButton = closestElement(event.target, "[data-codex-mate-router-provider-undo]");
+      if (routerProviderUndoButton) {
+        void undoCodexMateRouterProvider();
+        return;
+      }
+      const routerProviderSaveButton = closestElement(event.target, "[data-codex-mate-router-provider-save]");
+      if (routerProviderSaveButton) {
+        void saveCodexMateRouterProvider();
+        return;
+      }
+      const routerProviderEditButton = closestElement(event.target, "[data-codex-mate-router-provider-edit]");
+      if (routerProviderEditButton) {
+        const provider = routerProviderById(routerProviderEditButton.getAttribute("data-codex-mate-router-provider-edit") || "");
+        if (provider) fillRouterProviderForm(provider);
+        return;
+      }
+      const routerProviderDiscoverButton = closestElement(event.target, "[data-codex-mate-router-provider-discover]");
+      if (routerProviderDiscoverButton) {
+        void discoverCodexMateRouterProvider(routerProviderDiscoverButton.getAttribute("data-codex-mate-router-provider-discover") || "");
+        return;
+      }
+      const routerProviderDeleteButton = closestElement(event.target, "[data-codex-mate-router-provider-delete]");
+      if (routerProviderDeleteButton) {
+        void deleteCodexMateRouterProvider(routerProviderDeleteButton.getAttribute("data-codex-mate-router-provider-delete") || "");
         return;
       }
       const refreshAuthButton = closestElement(event.target, "[data-codex-mate-refresh-auth]");
@@ -1769,10 +1989,11 @@
     renderCodexMateMenu();
     renderAuthModeStatus();
     renderProviderProfileStatus();
-    renderCcSwitchProviders();
+    newRouterProviderForm();
+    renderRouterProviders();
     renderBackendStatus();
     void checkCodexMateProviderProfileStatus();
-    void checkCodexMateCcSwitchProviders();
+    void checkCodexMateRouterProviders();
     void checkCodexMateAuthModeStatus();
     void checkBackendStatus();
   }
@@ -3734,15 +3955,15 @@
       .replaceAll("'", "&#39;");
   }
 
-  function confirmDelete(title) {
+  function confirmDelete(title, subject = "会话", detail = "") {
     document.querySelectorAll(".codex-delete-confirm-overlay").forEach((node) => node.remove());
     return new Promise((resolve) => {
       const overlay = document.createElement("div");
       overlay.className = "codex-delete-confirm-overlay";
       overlay.innerHTML = `
-        <div class="codex-delete-confirm-content" role="dialog" aria-modal="true" aria-label="删除会话">
-          <div class="codex-delete-confirm-title">删除会话</div>
-          <div class="codex-delete-confirm-message">删除“${escapeHtml(title)}”？</div>
+        <div class="codex-delete-confirm-content" role="dialog" aria-modal="true" aria-label="删除${escapeHtml(subject)}">
+          <div class="codex-delete-confirm-title">删除${escapeHtml(subject)}</div>
+          <div class="codex-delete-confirm-message">删除“${escapeHtml(title)}”？${detail ? `<br>${escapeHtml(detail)}` : ""}</div>
           <div class="codex-delete-confirm-actions">
             <button type="button" data-codex-delete-cancel="true">取消</button>
             <button type="button" data-codex-delete-confirm="true">删除</button>

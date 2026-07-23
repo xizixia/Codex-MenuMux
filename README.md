@@ -52,7 +52,7 @@ AI Agent 交流群：
 - 在会话列表悬停导出当前对话为 Markdown
 - 在会话列表悬停移动会话到普通对话或其他项目
 - 删除前确认，并支持撤销
-- CM 面板内支持 CC Switch 速切，直接读取本机 Codex 供应商
+- CM 面板可直接新增、修改、删除第三方模型供应商，并支持模型发现和配置撤销
 - 可把 Responses API 第三方模型合并进 Codex 原生模型菜单，并在本机按模型名分流
 - 记住每个会话的滚动位置，切回会话时尽量回到上次阅读处
 - 切换账号或 provider 后，帮助恢复本机已有聊天记录的侧边栏显示
@@ -63,7 +63,7 @@ AI Agent 交流群：
 
 2.1 重点处理 Codex 更新后的历史可见性问题，并移除 Codex Mate 自己注入的右侧目录。
 
-- 自动启动、watcher 和 CC Switch 切换后只做轻量 provider 可见性修复，不再批量改时间、索引或全局状态。
+- 自动启动、watcher 和供应商切换后只做轻量 provider 可见性修复，不再批量改时间、索引或全局状态。
 - 写入 rollout 后会恢复原文件修改时间，避免 Codex 把多条会话误判成同一更新时间。
 - 自动修复加了本机锁，减少 launcher、watcher 和供应商切换同时写历史的风险。
 - Codex 新版已经自带上下文目录，Codex Mate 不再额外注入右侧目录；滚动位置恢复继续保留。
@@ -78,7 +78,7 @@ AI Agent 交流群：
 - 新增 provider 模式管理：支持 `official`、`mixed-api`、`pure-api` 三种模式，并提供命令行精确切换。
 - 改进移动端 / Remote 检查：`doctor --json` 会说明原生入口是否满足显示条件，以及缺的是登录态、API Key 状态、provider 配置还是 Remote feature flags。
 - 改进历史同步：切换账号、provider 或模型后，尽量把本机已有会话重新对齐到当前配置。
-- 新增 CC Switch 速切：CM 面板可读取 `~/.cc-switch/cc-switch.db` 中的 Codex 供应商，并一键切换到 Codex Mate 的 provider 配置。
+- 新增第三方模型供应商管理：CM 面板可以维护 provider、Base URL、API Key 和模型列表，不依赖外部切换组件。
 - 改进会话管理：支持删除、撤销、Markdown 导出、会话移动和滚动位置恢复。
 - 改进安装体验：Windows / macOS 都提供独立平台包；普通用户不需要准备 Python。
 
@@ -90,7 +90,7 @@ AI Agent 交流群：
 2. 运行安装脚本：Windows 打开 `setup.bat`，macOS 右键打开 `setup.command`。
 3. 从 Codex Mate 入口启动 Codex，打开顶部 `CM` 面板。
 4. 看“官方登录态保护”里的“当前状态”：
-   - 如果还没登录 ChatGPT，先点“保护官方登录”或在“供应商配置 / CC Switch 速切”里保存第三方 API Key。
+   - 如果还没登录 ChatGPT，先点“保护官方登录”，或在“第三方模型供应商”中保存第三方 API Key。
    - 等状态显示“API Key 已保存”后，再回到 Codex 登录 ChatGPT。
    - 登录完成后点“我已登录，重新检测”，状态会切到官方登录态保护。
    - 如果只是临时想解锁插件入口，可以点“仅使用兼容模式”。
@@ -389,7 +389,7 @@ experimental_bearer_token = "sk-..."
 
 API Key 会进入当前 provider 的 `experimental_bearer_token`。`mixed-api` 不会写入或清理 `auth.json`；`auth.json` 继续保留官方 ChatGPT / Codex 登录缓存。修改前会备份 `config.toml`。
 
-开启保留登录态后，Codex 里显示的仍然是官方账号，这是正常现象。模型请求是否走第三方，以 `config.toml` 当前 `model_provider`、CC Switch 当前供应商和本地路由日志为准，不要只看 Codex 账号信息判断计费方。
+开启保留登录态后，Codex 里显示的仍然是官方账号，这是正常现象。模型请求是否走第三方，应以原生模型菜单中的模型名和本地路由日志为准，不要只看 Codex 账号信息判断计费方。
 
 纯 API 模式：
 
@@ -428,15 +428,20 @@ python -m codex_mate model-router disable --json
 python -m codex_mate model-router restore --json
 ```
 
-路由模式启用后，launcher、watcher、供应商配置和 CC Switch 都会停止自动历史同步。Codex Mate 只在前端放宽 `thread/list` 的 provider 过滤条件，让旧 provider 任务和新 `openai` 任务同时可见；SQLite、rollout 和任务索引不会因此被改写。手动运行 `history-sync` 仍属于显式的数据修复操作，不是模型路由的一部分。
+路由模式启用后，launcher、watcher 和供应商配置都不会自动同步任务历史。Codex Mate 只在前端放宽 `thread/list` 的 provider 过滤条件，让旧 provider 任务和新 `openai` 任务同时可见；SQLite、rollout 和任务索引不会因此被改写。手动运行 `history-sync` 仍属于显式的数据修复操作，不是模型路由的一部分。
 
-### CC Switch 速切
+### 第三方模型供应商
 
-如果你已经使用 CC Switch 管理 Codex 供应商，CM 面板会在“供应商配置”上方显示“CC Switch 速切”。
+CM 面板中的“第三方模型供应商”可以直接管理原生模型菜单使用的 provider，无需手动编辑 `config.toml`。支持的操作包括：
 
-Codex Mate 会直接读取本机 `~/.cc-switch/cc-switch.db` 里的 `app_type = "codex"` 供应商，展示名称、当前启用状态、模式、Base URL、Wire API 和 API Key 是否存在。点击“切换”后，Codex Mate 会按当前模式写入 Codex 配置：保留官方登录态时只更新 `config.toml` 里的当前 provider；纯 API 兼容模式才会写入 `auth.json`。切换成功后会同步 CC Switch 的当前供应商状态，并执行一次轻量历史可见性同步：只修 provider 可见性相关字段，不做时间、侧边栏索引或全局状态重写。完整历史修复仍可手动运行 `python -m codex_mate history-sync --json`。
+- 新增、修改、删除第三方 provider。
+- 手工维护模型列表，或调用供应商的 `/v1/models` 自动刷新。
+- API Key 留空时继续使用已保存的值，面板和接口都不会回传明文 Key。
+- 每次修改前自动备份 `config.toml`，并提供“撤销上次修改”。
 
-如果没有安装 CC Switch、数据库不存在，或还没有 Codex 供应商，面板会显示空状态，不会卡住 Codex。
+保存 Base URL 或 API Key 后，本地路由器会在下一次请求时重新读取配置，因此无需重启。新增、删除、改名或刷新模型列表会改变合并后的模型目录，需要重启 Codex 才能更新原生菜单；Codex Mate 只显示提示，不会自行重启。菜单加载完成后，原生模型与第三方模型可以直接热切换。
+
+Provider ID 只允许英文字母、数字、下划线和连字符。编辑已有 provider 时不能直接改 ID；如需改名，请先新建并验证，再删除旧项。原生菜单路由仅支持 Responses API，远程 Base URL 必须使用 HTTPS。
 
 ### 会话删除
 
@@ -483,7 +488,7 @@ Codex Mate 会读取：
 ~/.codex/config.toml
 ```
 
-自动启动、watcher 定期检查和 CC Switch 切换后的默认处理只做轻量历史可见性同步。它只会改这些字段：
+自动启动和 watcher 定期检查默认只做轻量历史可见性同步。它只会改这些字段：
 
 ```text
 ~/.codex/sqlite/*.db                 threads.model_provider

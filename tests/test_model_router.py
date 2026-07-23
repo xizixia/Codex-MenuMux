@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import threading
 import tomllib
 import urllib.request
@@ -384,6 +383,211 @@ def test_catalog_discovers_models_and_encodes_native_slashes(tmp_path):
     assert all(call[1]["headers"]["Authorization"].startswith("Bearer sk-") for call in session.get_calls)
 
 
+def test_provider_crud_adds_catalog_entry_backs_up_config_and_never_returns_key(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    task_db = codex_home / "state_5.sqlite"
+    task_db.write_bytes(b"task-db-before-provider-save")
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+    before_save = (codex_home / "config.toml").read_text(encoding="utf-8")
+
+    payload = model_router.save_provider(
+        codex_home,
+        codex_mate_home=mate_home,
+        provider_data={
+            "id": "my-relay",
+            "name": "My Relay",
+            "base_url": "https://relay.example/v1",
+            "api_key": "sk-new-secret",
+            "wire_api": "responses",
+            "models": "gpt-5.5\nvendor/model-a",
+        },
+    )
+
+    config = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
+    catalog = json.loads((mate_home / "model-catalog.json").read_text(encoding="utf-8"))
+    status = model_router.providers_status(codex_home, codex_mate_home=mate_home)
+    provider = next(row for row in status["providers"] if row["id"] == "my-relay")
+    slugs = [row["slug"] for row in catalog["models"]]
+    assert config["model_provider"] == "openai"
+    assert config["model_providers"]["my-relay"]["experimental_bearer_token"] == "sk-new-secret"
+    assert config["model_providers"]["my-relay"]["models"] == ["gpt-5.5", "vendor/model-a"]
+    assert "my-relay/gpt-5.5" in slugs
+    assert f"my-relay/{model_router.encode_model_id('vendor/model-a')}" in slugs
+    assert Path(payload["backup_path"]).read_text(encoding="utf-8") == before_save
+    assert payload["restart_required"] is True
+    assert payload["hot_reload"] is False
+    assert provider["api_key_present"] is True
+    assert "sk-new-secret" not in json.dumps(status)
+    assert status["can_undo"] is True
+    assert task_db.read_bytes() == b"task-db-before-provider-save"
+
+
+def test_provider_address_and_key_edit_hot_reload_without_menu_restart(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+    config_path = codex_home / "config.toml"
+    config_path.write_text(
+        config_path.read_text(encoding="utf-8").replace(
+            'experimental_bearer_token = "sk-portal"',
+            'experimental_bearer_token = "sk-portal"\nmodels = [\n  "gpt-5.6-sol",\n]',
+        ),
+        encoding="utf-8",
+    )
+
+    payload = model_router.save_provider(
+        codex_home,
+        codex_mate_home=mate_home,
+        provider_data={
+            "id": "Portal123",
+            "original_id": "Portal123",
+            "name": "Portal",
+            "base_url": "https://portal-new.example/v1",
+            "api_key": "sk-hot-reload",
+            "wire_api": "responses",
+            "models": ["gpt-5.6-sol"],
+        },
+    )
+    target = model_router.LocalResponsesRouter(
+        codex_home,
+        codex_mate_home=mate_home,
+        session=FakeSession(),
+    ).resolve("Portal123/gpt-5.6-sol", "responses", {})
+
+    assert payload["restart_required"] is False
+    assert payload["hot_reload"] is True
+    assert target.url == "https://portal-new.example/v1/responses"
+    assert target.headers["Authorization"] == "Bearer sk-hot-reload"
+
+
+def test_provider_delete_removes_nested_tables_falls_back_to_official_and_can_undo(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    config_path = codex_home / "config.toml"
+    config_path.write_text(
+        config_path.read_text(encoding="utf-8").replace(
+            "[model_providers.Portal123]",
+            '[model_providers."Portal123"]',
+        ).replace(
+            "\n[features]\n",
+            '\n[model_providers."Portal123".http_headers]\nX-Relay = "yes"\n\n[features]\n',
+        ),
+        encoding="utf-8",
+    )
+    task_db = codex_home / "state_5.sqlite"
+    task_db.write_bytes(b"task-db-before-provider-delete")
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+    config_path.write_text(
+        config_path.read_text(encoding="utf-8").replace(
+            'model = "Portal123/gpt-5.6-sol"',
+            'model = "Portal123/claude-sonnet"',
+        ),
+        encoding="utf-8",
+    )
+
+    deleted = model_router.delete_provider(
+        codex_home,
+        codex_mate_home=mate_home,
+        provider_id="Portal123",
+    )
+
+    config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+    catalog = json.loads((mate_home / "model-catalog.json").read_text(encoding="utf-8"))
+    assert deleted["restart_required"] is True
+    assert config["model_provider"] == "openai"
+    assert config["model"] == "gpt-5.6-sol"
+    assert "Portal123" not in config["model_providers"]
+    assert all(not row["slug"].startswith("Portal123/") for row in catalog["models"])
+    assert task_db.read_bytes() == b"task-db-before-provider-delete"
+
+    restored = model_router.restore_last_provider_backup(codex_home, codex_mate_home=mate_home)
+    restored_config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+    assert restored["restart_required"] is True
+    assert restored_config["model_provider"] == "openai"
+    assert restored_config["model"] == "Portal123/claude-sonnet"
+    assert restored_config["model_providers"]["Portal123"]["http_headers"]["X-Relay"] == "yes"
+    assert task_db.read_bytes() == b"task-db-before-provider-delete"
+
+
+def test_provider_model_discovery_updates_config_and_catalog(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+    session = FakeSession()
+    session.next_get = FakeResponse(payload={"data": [{"id": "gpt-5.5"}, {"id": "vendor/model-a"}]})
+
+    payload = model_router.discover_models_for_provider(
+        codex_home,
+        codex_mate_home=mate_home,
+        provider_id="Portal123",
+        session=session,
+    )
+
+    config = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
+    assert config["model_provider"] == "openai"
+    assert config["model_providers"]["Portal123"]["models"] == ["gpt-5.5", "vendor/model-a"]
+    assert payload["discovered_models"] == ["gpt-5.5", "vendor/model-a"]
+    assert payload["restart_required"] is True
+    assert session.get_calls[0][0] == "https://portal.example/v1/models"
+
+
+def test_provider_can_clear_nonselected_models_from_native_menu(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+
+    payload = model_router.save_provider(
+        codex_home,
+        codex_mate_home=mate_home,
+        provider_data={
+            "id": "qiuqiutoken",
+            "original_id": "qiuqiutoken",
+            "name": "Qiuqiu",
+            "base_url": "https://qiuqiu.example/v1",
+            "wire_api": "responses",
+            "models": "",
+        },
+    )
+
+    config = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
+    catalog = json.loads((mate_home / "model-catalog.json").read_text(encoding="utf-8"))
+    assert "models" not in config["model_providers"]["qiuqiutoken"]
+    assert all(not row["slug"].startswith("qiuqiutoken/") for row in catalog["models"])
+    assert payload["restart_required"] is True
+
+
+def test_provider_crud_rejects_reserved_ids_renames_and_insecure_remote_urls(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+
+    cases = [
+        (
+            {"id": "openai", "base_url": "https://relay.example/v1", "api_key": "sk-one"},
+            "保留",
+        ),
+        (
+            {
+                "id": "renamed",
+                "original_id": "Portal123",
+                "base_url": "https://relay.example/v1",
+                "api_key": "sk-one",
+            },
+            "不能直接改名",
+        ),
+        (
+            {"id": "insecure", "base_url": "http://relay.example/v1", "api_key": "sk-one"},
+            "必须使用 HTTPS",
+        ),
+    ]
+    for provider_data, expected in cases:
+        try:
+            model_router.save_provider(
+                codex_home,
+                codex_mate_home=mate_home,
+                provider_data=provider_data,
+            )
+        except model_router.ModelRouterError as exc:
+            assert expected in str(exc)
+        else:
+            raise AssertionError(f"provider_data should be rejected: {provider_data}")
+
+
 def test_provider_profile_keeps_root_openai_and_skips_history_sync(tmp_path, monkeypatch):
     codex_home, mate_home, _ = prepare_homes(tmp_path)
     (codex_home / "auth.json").write_text(
@@ -417,65 +621,6 @@ def test_provider_profile_keeps_root_openai_and_skips_history_sync(tmp_path, mon
     assert config["model"] == "RelayTwo/gpt-5.5"
     assert config["model_providers"]["RelayTwo"]["experimental_bearer_token"] == "sk-two"
     assert json.loads((codex_home / "auth.json").read_text())["tokens"]["access_token"] == "chatgpt-token"
-
-
-def test_cc_switch_keeps_root_openai_and_does_not_sync_task_history(tmp_path, monkeypatch):
-    codex_home, mate_home, _ = prepare_homes(tmp_path)
-    cc_switch_home = tmp_path / ".cc-switch"
-    cc_switch_home.mkdir()
-    (codex_home / "auth.json").write_text(
-        '{"auth_mode":"chatgpt","tokens":{"access_token":"chatgpt-token"}}\n',
-        encoding="utf-8",
-    )
-    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
-    provider_config = (
-        'model_provider = "RelayCC"\n'
-        'model = "gpt-5.5"\n'
-        "[model_providers.RelayCC]\n"
-        'name = "Relay CC"\n'
-        'base_url = "https://relay-cc.example/v1"\n'
-        'wire_api = "responses"\n'
-    )
-    with sqlite3.connect(cc_switch_home / "cc-switch.db") as conn:
-        conn.execute(
-            "CREATE TABLE providers ("
-            "id TEXT NOT NULL, app_type TEXT NOT NULL, name TEXT NOT NULL, settings_config TEXT NOT NULL, "
-            "created_at INTEGER, sort_index INTEGER, is_current BOOLEAN NOT NULL DEFAULT 0, "
-            "PRIMARY KEY (id, app_type))"
-        )
-        conn.execute(
-            "INSERT INTO providers VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                "relay-cc",
-                "codex",
-                "Relay CC",
-                json.dumps({"config": provider_config, "auth": {"OPENAI_API_KEY": "sk-relay-cc"}}),
-                1,
-                1,
-                0,
-            ),
-        )
-    monkeypatch.setattr(
-        native_features.history_sync,
-        "sync_history_visibility_if_ready",
-        lambda paths: (_ for _ in ()).throw(AssertionError("task history sync must stay disabled")),
-    )
-
-    payload = native_features.apply_cc_switch_provider(
-        codex_home,
-        settings_home=mate_home,
-        cc_switch_home=cc_switch_home,
-        source_id="relay-cc",
-    )
-
-    config = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
-    assert payload["status"] == "updated"
-    assert payload["history_sync"]["skipped"] is True
-    assert config["model_provider"] == "openai"
-    assert config["model"] == "RelayCC/gpt-5.5"
-    assert config["model_providers"]["RelayCC"]["experimental_bearer_token"] == "sk-relay-cc"
-    with sqlite3.connect(cc_switch_home / "cc-switch.db") as conn:
-        assert conn.execute("SELECT is_current FROM providers WHERE id = 'relay-cc'").fetchone()[0] == 1
 
 
 def test_router_provider_profile_rejects_chat_wire_api(tmp_path):

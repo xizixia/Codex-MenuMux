@@ -627,15 +627,24 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert 'payload?.provider_config_ready === true' in text
     assert "仅使用兼容模式" in text
     assert "供应商配置" in text
-    assert "CC Switch 速切" in text
-    assert "data-codex-mate-cc-switch-list" in text
-    assert "data-codex-mate-cc-switch-refresh" in text
-    assert "data-codex-mate-cc-switch-apply" in text
-    assert "checkCodexMateCcSwitchProviders" in text
-    assert "applyCodexMateCcSwitchProvider" in text
-    assert 'postJson("/cc-switch/providers", {})' in text
-    assert 'postJson("/cc-switch/apply", { source_id: sourceId })' in text
-    assert 'if (path === "/cc-switch/apply") return 30000;' in text
+    assert "第三方模型供应商" in text
+    assert "data-codex-mate-router-provider-list" in text
+    assert "data-codex-mate-router-provider-refresh" in text
+    assert "data-codex-mate-router-provider-save" in text
+    assert "data-codex-mate-router-provider-delete" in text
+    assert "data-codex-mate-router-provider-discover" in text
+    assert "data-codex-mate-router-provider-undo" in text
+    assert "checkCodexMateRouterProviders" in text
+    assert "saveCodexMateRouterProvider" in text
+    assert "deleteCodexMateRouterProvider" in text
+    assert 'postJson("/model-router/providers", {})' in text
+    assert 'postJson("/model-router/provider/save", { provider })' in text
+    assert 'postJson("/model-router/provider/delete", { provider_id: providerId })' in text
+    assert 'postJson("/model-router/provider/discover", { provider_id: providerId })' in text
+    assert 'postJson("/model-router/provider/undo", {})' in text
+    assert 'if (path === "/model-router/provider/discover") return 30000;' in text
+    assert "CC Switch" not in text
+    assert ".cc-switch" not in text
     assert "bridgeFailure = { status: \"failed\", message: error?.message || \"Codex Mate bridge timeout\" }" in text
     assert "官方登录 + 第三方 API" in text
     assert "纯 API" in text

@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import shutil
 import tempfile
 import tomllib
@@ -20,6 +21,8 @@ DEFAULT_ROUTER_BASE_URL = "http://127.0.0.1:57321/v1"
 DEFAULT_OFFICIAL_BASE_URL = "https://chatgpt.com/backend-api/codex"
 CATALOG_FILENAME = "model-catalog.json"
 STATE_FILENAME = "model-router-state.json"
+PROVIDER_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
+RESERVED_PROVIDER_IDS = {"openai", "ollama", "lmstudio"}
 FORWARD_HEADERS = (
     "authorization",
     "chatgpt-account-id",
@@ -322,6 +325,205 @@ def _provider_config(config: Mapping[str, Any], name: str) -> dict[str, Any]:
         return {}
     value = providers.get(name)
     return dict(value) if isinstance(value, dict) else {}
+
+
+def validate_provider_id(value: str) -> str:
+    provider_id = value.strip()
+    if not provider_id or not PROVIDER_ID_PATTERN.fullmatch(provider_id):
+        raise ModelRouterError("Provider ID 只能包含英文字母、数字、下划线和连字符。")
+    if provider_id.lower() in RESERVED_PROVIDER_IDS:
+        raise ModelRouterError(f"不能管理保留的 provider：{provider_id}。")
+    return provider_id
+
+
+def _provider_table_bounds(lines: list[str], provider_id: str) -> tuple[int, int] | None:
+    headers = {
+        f"[model_providers.{provider_id}]",
+        f"[model_providers.{_toml_string(provider_id)}]",
+    }
+    start = next((index for index, line in enumerate(lines) if line.strip() in headers), None)
+    if start is None:
+        return None
+    end = next((index for index in range(start + 1, len(lines)) if _is_table_header(lines[index])), len(lines))
+    return start, end
+
+
+def _toml_collection_delta(value: str) -> int:
+    delta = 0
+    quote_char = ""
+    escaped = False
+    for char in value:
+        if quote_char:
+            if quote_char == '"' and escaped:
+                escaped = False
+            elif quote_char == '"' and char == "\\":
+                escaped = True
+            elif char == quote_char:
+                quote_char = ""
+            continue
+        if char in {'"', "'"}:
+            quote_char = char
+        elif char in "[{":
+            delta += 1
+        elif char in "]}":
+            delta -= 1
+        elif char == "#":
+            break
+    return delta
+
+
+def _assignment_end(lines: list[str], start: int, limit: int) -> int:
+    first = lines[start].split("=", 1)[1] if "=" in lines[start] else ""
+    depth = _toml_collection_delta(first)
+    end = start + 1
+    while depth > 0 and end < limit:
+        depth += _toml_collection_delta(lines[end])
+        end += 1
+    return end
+
+
+def _set_table_assignment(
+    lines: list[str],
+    *,
+    start: int,
+    end: int,
+    key: str,
+    value: str | None,
+) -> tuple[list[str], int]:
+    found = next((index for index in range(start + 1, end) if _assignment_key(lines[index]) == key), None)
+    found_end = _assignment_end(lines, found, end) if found is not None else None
+    if value is None:
+        if found is not None and found_end is not None:
+            removed = found_end - found
+            del lines[found:found_end]
+            end -= removed
+        return lines, end
+    if found is None:
+        lines.insert(end, f"{key} = {value}\n")
+        return lines, end + 1
+    newline = "\n" if lines[found].endswith("\n") else ""
+    lines[found] = f"{key} = {value}{newline}"
+    if found_end is not None and found_end > found + 1:
+        removed = found_end - found - 1
+        del lines[found + 1:found_end]
+        end -= removed
+    return lines, end
+
+
+def _remove_provider_table(lines: list[str], provider_id: str) -> list[str]:
+    bounds = _provider_table_bounds(lines, provider_id)
+    if bounds is None:
+        return lines
+    start, end = bounds
+    nested_prefixes = (
+        f"[model_providers.{provider_id}.",
+        f"[model_providers.{_toml_string(provider_id)}.",
+    )
+    while end < len(lines):
+        stripped = lines[end].strip()
+        if _is_table_header(lines[end]) and not stripped.startswith(nested_prefixes):
+            break
+        end += 1
+    if start > 0 and not lines[start - 1].strip():
+        start -= 1
+    del lines[start:end]
+    return lines
+
+
+def _normalized_models(value: object) -> list[str]:
+    if isinstance(value, str):
+        raw_items = re.split(r"[\r\n,]+", value)
+    elif isinstance(value, list):
+        raw_items = [str(item) for item in value]
+    else:
+        raw_items = []
+    return list(dict.fromkeys(item.strip() for item in raw_items if item.strip()))
+
+
+def _toml_string_array(values: list[str]) -> str:
+    return "[" + ", ".join(_toml_string(value) for value in values) + "]"
+
+
+def _catalog_models_by_provider(codex_mate_home: Path) -> dict[str, list[str]]:
+    catalog = read_json(catalog_path_for(codex_mate_home))
+    rows = catalog.get("models")
+    result: dict[str, list[str]] = {}
+    if not isinstance(rows, list):
+        return result
+    for item in rows:
+        slug = item.get("slug") if isinstance(item, dict) else None
+        if not isinstance(slug, str) or "/" not in slug:
+            continue
+        provider_id, encoded_model = slug.split("/", 1)
+        result.setdefault(provider_id, []).append(decode_model_id(encoded_model))
+    return {name: list(dict.fromkeys(models)) for name, models in result.items()}
+
+
+def _official_fallback_model(codex_mate_home: Path, preferred: str) -> str:
+    catalog = read_json(catalog_path_for(codex_mate_home))
+    rows = catalog.get("models")
+    model_rows = rows if isinstance(rows, list) else []
+    native_models = [
+        str(item["slug"])
+        for item in model_rows
+        if (
+            isinstance(item, dict)
+            and isinstance(item.get("slug"), str)
+            and "/" not in str(item["slug"])
+            and item.get("visibility", "list") != "hide"
+        )
+    ]
+    if preferred in native_models:
+        return preferred
+    return native_models[0] if native_models else preferred
+
+
+def _config_with_cached_models(
+    config: Mapping[str, Any],
+    codex_mate_home: Path,
+    *,
+    skip_provider_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    updated = copy.deepcopy(dict(config))
+    providers = updated.get("model_providers")
+    if not isinstance(providers, dict):
+        return updated
+    cached = _catalog_models_by_provider(codex_mate_home)
+    skipped = skip_provider_ids or set()
+    for provider_id, provider in providers.items():
+        if str(provider_id) in skipped or not isinstance(provider, dict) or _explicit_provider_models(provider):
+            continue
+        models = cached.get(str(provider_id), [])
+        if models:
+            provider["models"] = models
+    return updated
+
+
+def _record_provider_backup(codex_mate_home: Path, backup_path: Path) -> None:
+    state_path = state_path_for(codex_mate_home)
+    state = read_json(state_path)
+    state["last_provider_backup_path"] = str(backup_path)
+    state["last_provider_backup_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    atomic_write_json(state_path, state)
+
+
+def _write_provider_config(
+    *,
+    config_path: Path,
+    codex_mate_home: Path,
+    original_text: str,
+    updated_text: str,
+) -> Path | None:
+    if updated_text == original_text:
+        return None
+    try:
+        tomllib.loads(updated_text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ModelRouterError(f"生成的 provider 配置无效：{exc}") from exc
+    backup_path = backup_config(config_path)
+    atomic_write_text(config_path, updated_text)
+    _record_provider_backup(codex_mate_home, backup_path)
+    return backup_path
 
 
 def _provider_api_key(provider: Mapping[str, Any]) -> str:
@@ -751,6 +953,289 @@ def status(
             if isinstance(name, str) and isinstance(value, dict) and name != "openai"
         ],
         "backup_path": str(read_json(state_path_for(mate_root)).get("config_backup_path") or ""),
+    }
+
+
+def providers_status(
+    codex_home: str | Path | None = None,
+    *,
+    codex_mate_home: str | Path | None = None,
+) -> dict[str, Any]:
+    codex_root = codex_home_path(codex_home)
+    mate_root = codex_mate_home_path(codex_mate_home)
+    config = read_toml(codex_root / "config.toml")
+    providers = config.get("model_providers")
+    provider_map = providers if isinstance(providers, dict) else {}
+    cached_models = _catalog_models_by_provider(mate_root)
+    selected_model = str(config.get("model") or "")
+    selected_route = split_routed_model(selected_model, config)
+    rows = []
+    for provider_id, raw_provider in provider_map.items():
+        if (
+            not isinstance(provider_id, str)
+            or provider_id.lower() in RESERVED_PROVIDER_IDS
+            or not isinstance(raw_provider, dict)
+        ):
+            continue
+        explicit_models = _explicit_provider_models(raw_provider)
+        models = explicit_models or cached_models.get(provider_id, [])
+        rows.append(
+            {
+                "id": provider_id,
+                "name": str(raw_provider.get("name") or provider_id),
+                "base_url": str(raw_provider.get("base_url") or ""),
+                "wire_api": str(raw_provider.get("wire_api") or "responses"),
+                "api_key_present": bool(_provider_api_key(raw_provider)),
+                "models": models,
+                "models_source": "config" if explicit_models else ("catalog" if models else "none"),
+                "selected": bool(selected_route and selected_route[0] == provider_id),
+                "routeable": (
+                    str(raw_provider.get("wire_api") or "responses").strip().lower() in {"", "responses"}
+                    and bool(raw_provider.get("base_url"))
+                    and bool(_provider_api_key(raw_provider))
+                ),
+            }
+        )
+    state = read_json(state_path_for(mate_root))
+    last_backup = str(state.get("last_provider_backup_path") or "")
+    return {
+        "status": "ok",
+        "enabled": router_enabled(codex_root, codex_mate_home=mate_root),
+        "model_provider": str(config.get("model_provider") or "openai"),
+        "selected_model": selected_model,
+        "providers": rows,
+        "last_backup_path": last_backup,
+        "can_undo": bool(last_backup and Path(last_backup).is_file()),
+    }
+
+
+def save_provider(
+    codex_home: str | Path | None = None,
+    *,
+    codex_mate_home: str | Path | None = None,
+    provider_data: Mapping[str, Any],
+) -> dict[str, Any]:
+    codex_root = codex_home_path(codex_home)
+    mate_root = codex_mate_home_path(codex_mate_home)
+    if not router_enabled(codex_root, codex_mate_home=mate_root):
+        raise ModelRouterError("请先启用 Codex Mate 本地模型路由。")
+    provider_id = validate_provider_id(str(provider_data.get("id") or ""))
+    original_id = str(provider_data.get("original_id") or provider_id).strip()
+    if original_id and original_id != provider_id:
+        raise ModelRouterError("Provider ID 不能直接改名；请新建 provider，确认可用后再删除旧项。")
+    display_name = str(provider_data.get("name") or provider_id).strip() or provider_id
+    base_url = str(provider_data.get("base_url") or "").strip()
+    if not base_url:
+        raise ModelRouterError("Base URL 不能为空。")
+    wire_api = str(provider_data.get("wire_api") or "responses").strip().lower()
+    if wire_api != "responses":
+        raise ModelRouterError("原生模型菜单路由只支持 Responses API。")
+    _provider_endpoint({"base_url": base_url}, "models")
+    models_supplied = "models" in provider_data
+    models = _normalized_models(provider_data.get("models")) if models_supplied else []
+    api_key = str(provider_data.get("api_key") or "").strip()
+
+    config_path = codex_root / "config.toml"
+    original_text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
+    original_config = read_toml(config_path)
+    existing = _provider_config(original_config, provider_id)
+    existing_providers = original_config.get("model_providers")
+    is_new = not isinstance(existing_providers, dict) or provider_id not in existing_providers
+    old_catalog_models = _catalog_models_by_provider(mate_root).get(provider_id, [])
+    old_models = _explicit_provider_models(existing) or old_catalog_models
+    if not models_supplied:
+        models = old_models
+    if not api_key and not _provider_api_key(existing):
+        raise ModelRouterError("Provider 必须填写 API Key。")
+
+    lines = original_text.splitlines(keepends=True)
+    bounds = _provider_table_bounds(lines, provider_id)
+    if bounds is None:
+        if lines and not lines[-1].endswith("\n"):
+            lines[-1] += "\n"
+        if lines and lines[-1].strip():
+            lines.append("\n")
+        lines.append(f"[model_providers.{provider_id}]\n")
+        bounds = (len(lines) - 1, len(lines))
+    start, end = bounds
+    assignments: list[tuple[str, str | None]] = [
+        ("name", _toml_string(display_name)),
+        ("base_url", _toml_string(base_url)),
+        ("wire_api", _toml_string("responses")),
+        ("requires_openai_auth", "true"),
+    ]
+    if models_supplied:
+        assignments.append(("models", _toml_string_array(models) if models else None))
+    if api_key:
+        assignments.append(("experimental_bearer_token", _toml_string(api_key)))
+    for key, value in assignments:
+        lines, end = _set_table_assignment(lines, start=start, end=end, key=key, value=value)
+    updated_text = set_router_root_config(
+        "".join(lines),
+        catalog_path=catalog_path_for(mate_root),
+        router_base_url=str(original_config.get("openai_base_url") or DEFAULT_ROUTER_BASE_URL),
+        model=str(original_config.get("model") or ""),
+    )
+    backup_path = _write_provider_config(
+        config_path=config_path,
+        codex_mate_home=mate_root,
+        original_text=original_text,
+        updated_text=updated_text,
+    )
+    updated_config = read_toml(config_path)
+    catalog = sync_catalog(
+        codex_root,
+        codex_mate_home=mate_root,
+        discover=False,
+        config_data=_config_with_cached_models(
+            updated_config,
+            mate_root,
+            skip_provider_ids={provider_id} if models_supplied and not models else None,
+        ),
+    )
+    catalog_changed = (
+        is_new
+        or display_name != str(existing.get("name") or provider_id)
+        or (models_supplied and models != old_models)
+    )
+    return {
+        "status": "updated" if backup_path else "skipped",
+        "provider": next(
+            (row for row in providers_status(codex_root, codex_mate_home=mate_root)["providers"] if row["id"] == provider_id),
+            {},
+        ),
+        "backup_path": str(backup_path or ""),
+        "catalog": catalog,
+        "restart_required": catalog_changed,
+        "hot_reload": not catalog_changed,
+        "message": "Provider 已保存。模型菜单有变化，重启 Codex 后显示。" if catalog_changed else "Provider 已保存，新的地址和 API Key 已立即生效。",
+    }
+
+
+def delete_provider(
+    codex_home: str | Path | None = None,
+    *,
+    codex_mate_home: str | Path | None = None,
+    provider_id: str,
+) -> dict[str, Any]:
+    codex_root = codex_home_path(codex_home)
+    mate_root = codex_mate_home_path(codex_mate_home)
+    if not router_enabled(codex_root, codex_mate_home=mate_root):
+        raise ModelRouterError("请先启用 Codex Mate 本地模型路由。")
+    provider_id = validate_provider_id(provider_id)
+    config_path = codex_root / "config.toml"
+    original_text = config_path.read_text(encoding="utf-8")
+    config = read_toml(config_path)
+    if not _provider_config(config, provider_id):
+        raise ModelRouterError(f"Provider 不存在：{provider_id}。", status=404)
+    lines = _remove_provider_table(original_text.splitlines(keepends=True), provider_id)
+    selected = split_routed_model(str(config.get("model") or ""), config)
+    fallback_model = ""
+    if selected and selected[0] == provider_id:
+        fallback_model = _official_fallback_model(mate_root, selected[1])
+        lines = _upsert_root_assignment(lines, "model", _toml_string(fallback_model))
+    updated_text = set_router_root_config(
+        "".join(lines),
+        catalog_path=catalog_path_for(mate_root),
+        router_base_url=str(config.get("openai_base_url") or DEFAULT_ROUTER_BASE_URL),
+        model=fallback_model or str(config.get("model") or ""),
+    )
+    backup_path = _write_provider_config(
+        config_path=config_path,
+        codex_mate_home=mate_root,
+        original_text=original_text,
+        updated_text=updated_text,
+    )
+    updated_config = read_toml(config_path)
+    catalog = sync_catalog(
+        codex_root,
+        codex_mate_home=mate_root,
+        discover=False,
+        config_data=_config_with_cached_models(updated_config, mate_root),
+    )
+    return {
+        "status": "updated",
+        "deleted_provider": provider_id,
+        "selected_model": str(updated_config.get("model") or ""),
+        "backup_path": str(backup_path or ""),
+        "catalog": catalog,
+        "restart_required": True,
+        "message": f"已删除 {provider_id}。重启 Codex 后，模型菜单会移除对应模型。",
+    }
+
+
+def discover_models_for_provider(
+    codex_home: str | Path | None = None,
+    *,
+    codex_mate_home: str | Path | None = None,
+    provider_id: str,
+    session: requests.Session | None = None,
+) -> dict[str, Any]:
+    codex_root = codex_home_path(codex_home)
+    mate_root = codex_mate_home_path(codex_mate_home)
+    provider_id = validate_provider_id(provider_id)
+    config = read_toml(codex_root / "config.toml")
+    provider = _provider_config(config, provider_id)
+    if not provider:
+        raise ModelRouterError(f"Provider 不存在：{provider_id}。", status=404)
+    models = _discover_provider_models(provider, session=session)
+    if not models:
+        raise ModelRouterError("没有从 /v1/models 读取到可用模型。", status=502)
+    result = save_provider(
+        codex_root,
+        codex_mate_home=mate_root,
+        provider_data={
+            "id": provider_id,
+            "original_id": provider_id,
+            "name": str(provider.get("name") or provider_id),
+            "base_url": str(provider.get("base_url") or ""),
+            "wire_api": "responses",
+            "api_key": "",
+            "models": models,
+        },
+    )
+    result["discovered_models"] = models
+    result["message"] = f"已从 {provider_id} 读取 {len(models)} 个模型。重启 Codex 后更新模型菜单。"
+    result["restart_required"] = True
+    result["hot_reload"] = False
+    return result
+
+
+def restore_last_provider_backup(
+    codex_home: str | Path | None = None,
+    *,
+    codex_mate_home: str | Path | None = None,
+) -> dict[str, Any]:
+    codex_root = codex_home_path(codex_home)
+    mate_root = codex_mate_home_path(codex_mate_home)
+    config_path = codex_root / "config.toml"
+    state = read_json(state_path_for(mate_root))
+    target_raw = str(state.get("last_provider_backup_path") or "")
+    target = Path(target_raw).expanduser() if target_raw else Path()
+    if not target_raw or not target.is_file():
+        raise ModelRouterError("没有可撤销的 provider 配置备份。", status=404)
+    original_text = config_path.read_text(encoding="utf-8")
+    restored_text = target.read_text(encoding="utf-8")
+    backup_path = _write_provider_config(
+        config_path=config_path,
+        codex_mate_home=mate_root,
+        original_text=original_text,
+        updated_text=restored_text,
+    )
+    restored_config = read_toml(config_path)
+    catalog = sync_catalog(
+        codex_root,
+        codex_mate_home=mate_root,
+        discover=False,
+        config_data=_config_with_cached_models(restored_config, mate_root),
+    )
+    return {
+        "status": "updated",
+        "restored_from": str(target),
+        "undo_backup_path": str(backup_path or ""),
+        "catalog": catalog,
+        "restart_required": True,
+        "message": "已恢复上一次 provider 配置。重启 Codex 后同步模型菜单。",
     }
 
 

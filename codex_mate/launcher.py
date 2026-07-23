@@ -151,11 +151,20 @@ class ApiFirstDeleteService:
     def apply_provider_profile(self, profile: dict[str, object]) -> dict[str, object]:
         return native_features.apply_provider_profile(profile=profile)
 
-    def cc_switch_providers(self) -> dict[str, object]:
-        return native_features.cc_switch_providers_status()
+    def model_router_providers(self) -> dict[str, object]:
+        return model_router.providers_status()
 
-    def apply_cc_switch_provider(self, source_id: str) -> dict[str, object]:
-        return native_features.apply_cc_switch_provider(source_id=source_id)
+    def save_model_router_provider(self, provider: dict[str, object]) -> dict[str, object]:
+        return model_router.save_provider(provider_data=provider)
+
+    def delete_model_router_provider(self, provider_id: str) -> dict[str, object]:
+        return model_router.delete_provider(provider_id=provider_id)
+
+    def discover_model_router_provider(self, provider_id: str) -> dict[str, object]:
+        return model_router.discover_models_for_provider(provider_id=provider_id)
+
+    def undo_model_router_provider(self) -> dict[str, object]:
+        return model_router.restore_last_provider_backup()
 
     def move_thread_workspace(self, session: SessionRef, target_cwd: str) -> dict[str, object]:
         if self.local_adapter is None:
@@ -680,8 +689,16 @@ def handle_bridge_request(service: ApiFirstDeleteService, path: str, payload: di
         raw_profile = payload.get("profile", {})
         profile = raw_profile if isinstance(raw_profile, dict) else {}
         return service.apply_provider_profile(profile)
-    if path == "/cc-switch/providers":
-        return service.cc_switch_providers()
-    if path == "/cc-switch/apply":
-        return service.apply_cc_switch_provider(str(payload.get("source_id", "")))
+    if path == "/model-router/providers":
+        return service.model_router_providers()
+    if path == "/model-router/provider/save":
+        raw_provider = payload.get("provider", {})
+        provider = raw_provider if isinstance(raw_provider, dict) else {}
+        return service.save_model_router_provider(provider)
+    if path == "/model-router/provider/delete":
+        return service.delete_model_router_provider(str(payload.get("provider_id", "")))
+    if path == "/model-router/provider/discover":
+        return service.discover_model_router_provider(str(payload.get("provider_id", "")))
+    if path == "/model-router/provider/undo":
+        return service.undo_model_router_provider()
     return {"error": "not found"}

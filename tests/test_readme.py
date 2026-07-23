@@ -178,7 +178,7 @@ def test_readme_describes_in_app_update_controls():
     assert "CodexMate-windows.zip" in text
 
 
-def test_readme_describes_export_cc_switch_and_scroll_restore():
+def test_readme_describes_export_provider_crud_and_scroll_restore():
     text = Path("README.md").read_text(encoding="utf-8")
 
     assert "role-specific-plugins" in text
@@ -186,8 +186,11 @@ def test_readme_describes_export_cc_switch_and_scroll_restore():
     assert "Role-Specific Plugins" in text
     assert "导出当前对话为 Markdown" in text
     assert "移动会话到普通对话或其他项目" in text
-    assert "CC Switch 速切" in text
-    assert "~/.cc-switch/cc-switch.db" in text
+    assert "第三方模型供应商" in text
+    assert "新增、修改、删除" in text
+    assert "撤销上次修改" in text
+    assert "CC Switch" not in text
+    assert "~/.cc-switch" not in text
     assert "## 功能说明" in text
     assert "### Markdown 导出" in text
     assert "读取本机 Codex sqlite 数据库" in text
