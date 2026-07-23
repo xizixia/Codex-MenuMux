@@ -352,6 +352,7 @@ def test_launch_codex_macos_uses_open_command(monkeypatch, tmp_path):
     assert len(open_calls) == 1
     assert open_calls[0] == [
         "open",
+        "-n",
         "-W",
         "-a",
         str(app),

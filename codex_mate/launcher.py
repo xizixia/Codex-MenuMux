@@ -238,7 +238,7 @@ def build_codex_arguments(debug_port: int) -> list[str]:
 
 
 def build_macos_open_command(app_dir: Path, debug_port: int) -> list[str]:
-    return ["open", "-W", "-a", str(app_dir), "--args", *build_codex_arguments(debug_port)]
+    return ["open", "-n", "-W", "-a", str(app_dir), "--args", *build_codex_arguments(debug_port)]
 
 
 def build_codex_executable(app_dir: Path) -> Path:
