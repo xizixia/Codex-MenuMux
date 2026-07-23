@@ -7,12 +7,12 @@ set "CODEX_MATE_PY=python -m codex_mate"
 :menu
 cls
 echo ========================================
-echo            MenuMux Setup
+echo            Codex MenuMux Setup
 echo ========================================
 echo.
-echo [1] Install MenuMux
-echo [2] Uninstall MenuMux
-echo [3] Update MenuMux
+echo [1] Install Codex MenuMux
+echo [2] Uninstall Codex MenuMux
+echo [3] Update Codex MenuMux
 echo [4] Export diagnostic logs
 echo [5] Enable transparent watcher
 echo [6] Disable transparent watcher
@@ -44,7 +44,7 @@ echo Installing Python package...
 python -m pip install -e .
 if errorlevel 1 goto error
 echo.
-echo Installing the MenuMux stable launcher and uninstall entry...
+echo Installing the Codex MenuMux stable launcher and uninstall entry...
 %CODEX_MATE_PY% setup
 if errorlevel 1 goto error
 goto install_done
@@ -52,20 +52,20 @@ goto install_done
 :install_binary
 echo Using bundled CodexMate.exe.
 echo.
-echo Installing the MenuMux stable launcher and uninstall entry...
+echo Installing the Codex MenuMux stable launcher and uninstall entry...
 "%CODEX_MATE_EXE%" setup
 if errorlevel 1 goto error
 
 :install_done
 echo.
-echo MenuMux installed successfully.
-echo Use the MenuMux shortcut for the most stable direct-launch path.
+echo Codex MenuMux installed successfully.
+echo Use the Codex MenuMux shortcut for the most stable direct-launch path.
 pause
 goto end
 
 :uninstall
 echo.
-echo Uninstalling the MenuMux shortcut, uninstall entry, and watcher registration...
+echo Uninstalling the Codex MenuMux shortcut, uninstall entry, and watcher registration...
 if exist "%CODEX_MATE_EXE%" (
     "%CODEX_MATE_EXE%" remove
 ) else (
@@ -73,25 +73,25 @@ if exist "%CODEX_MATE_EXE%" (
 )
 if errorlevel 1 goto error
 echo.
-echo MenuMux uninstalled successfully.
+echo Codex MenuMux uninstalled successfully.
 pause
 goto end
 
 :update
 echo.
-echo Updating MenuMux from GitHub Release...
+echo Updating Codex MenuMux from GitHub Release...
 if exist "%CODEX_MATE_EXE%" (
     echo Using bundled CodexMate.exe.
     echo Stopping transparent watcher before replacing files...
     "%CODEX_MATE_EXE%" watch-remove >nul 2>nul
-    echo Downloading and applying latest MenuMux-windows.zip...
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $Root=(Resolve-Path '.').Path; $Headers=@{'User-Agent'='MenuMux setup.bat'}; $DataRoot=Join-Path $env:USERPROFILE '.codex-mate'; $Startup=[Environment]::GetFolderPath('Startup'); $RunValue=(Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'CodexMateWatcher' -ErrorAction SilentlyContinue).CodexMateWatcher; $WatcherWasEnabled=([bool]$RunValue) -or (Test-Path (Join-Path $Startup 'CodexMateWatcher.lnk')); Get-ChildItem -Path $DataRoot -Filter 'watcher-*.lock' -ErrorAction SilentlyContinue | ForEach-Object { try { $LockPidText=(Get-Content -Path $_.FullName -Raw -ErrorAction Stop).Trim(); if ($LockPidText -match '^\d+$' -and [int]$LockPidText -ne $PID) { Stop-Process -Id ([int]$LockPidText) -Force -ErrorAction SilentlyContinue } } catch {}; Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }; $Release=Invoke-RestMethod -Uri 'https://api.github.com/repos/xizixia/MenuMux/releases/latest' -Headers $Headers; $Asset=$Release.assets | Where-Object { $_.name -eq 'MenuMux-windows.zip' } | Select-Object -First 1; if (-not $Asset) { throw 'MenuMux-windows.zip not found in latest release.' }; $Temp=Join-Path $env:TEMP ('MenuMuxUpdate-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Force -Path $Temp | Out-Null; $Zip=Join-Path $Temp 'MenuMux-windows.zip'; Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $Zip -Headers $Headers; Expand-Archive -Path $Zip -DestinationPath $Temp -Force; $Package=Join-Path $Temp 'MenuMux'; if (-not (Test-Path (Join-Path $Package 'CodexMate.exe'))) { throw 'Downloaded package is missing CodexMate.exe.' }; Copy-Item -Path (Join-Path $Package 'CodexMate.exe') -Destination $Root -Force; if (Test-Path (Join-Path $Package 'README.md')) { Copy-Item -Path (Join-Path $Package 'README.md') -Destination $Root -Force }; & (Join-Path $Root 'CodexMate.exe') setup; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if ($WatcherWasEnabled) { & (Join-Path $Root 'CodexMate.exe') watch-install; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }; Remove-Item $Temp -Recurse -Force -ErrorAction SilentlyContinue"
+    echo Downloading and applying latest Codex-MenuMux-windows.zip...
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $Root=(Resolve-Path '.').Path; $Headers=@{'User-Agent'='Codex MenuMux setup.bat'}; $DataRoot=Join-Path $env:USERPROFILE '.codex-mate'; $Startup=[Environment]::GetFolderPath('Startup'); $RunValue=(Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'CodexMateWatcher' -ErrorAction SilentlyContinue).CodexMateWatcher; $WatcherWasEnabled=([bool]$RunValue) -or (Test-Path (Join-Path $Startup 'CodexMateWatcher.lnk')); Get-ChildItem -Path $DataRoot -Filter 'watcher-*.lock' -ErrorAction SilentlyContinue | ForEach-Object { try { $LockPidText=(Get-Content -Path $_.FullName -Raw -ErrorAction Stop).Trim(); if ($LockPidText -match '^\d+$' -and [int]$LockPidText -ne $PID) { Stop-Process -Id ([int]$LockPidText) -Force -ErrorAction SilentlyContinue } } catch {}; Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }; $Release=Invoke-RestMethod -Uri 'https://api.github.com/repos/xizixia/Codex-MenuMux/releases/latest' -Headers $Headers; $Asset=$Release.assets | Where-Object { $_.name -eq 'Codex-MenuMux-windows.zip' } | Select-Object -First 1; if (-not $Asset) { throw 'Codex-MenuMux-windows.zip not found in latest release.' }; $Temp=Join-Path $env:TEMP ('CodexMenuMuxUpdate-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Force -Path $Temp | Out-Null; $Zip=Join-Path $Temp 'Codex-MenuMux-windows.zip'; Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $Zip -Headers $Headers; Expand-Archive -Path $Zip -DestinationPath $Temp -Force; $Package=Join-Path $Temp 'Codex-MenuMux'; if (-not (Test-Path (Join-Path $Package 'CodexMate.exe'))) { throw 'Downloaded package is missing CodexMate.exe.' }; Copy-Item -Path (Join-Path $Package 'CodexMate.exe') -Destination $Root -Force; if (Test-Path (Join-Path $Package 'README.md')) { Copy-Item -Path (Join-Path $Package 'README.md') -Destination $Root -Force }; & (Join-Path $Root 'CodexMate.exe') setup; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if ($WatcherWasEnabled) { & (Join-Path $Root 'CodexMate.exe') watch-install; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }; Remove-Item $Temp -Recurse -Force -ErrorAction SilentlyContinue"
 ) else (
     %CODEX_MATE_PY% update
 )
 if errorlevel 1 goto error
 echo.
-echo MenuMux update finished.
+echo Codex MenuMux update finished.
 pause
 goto end
 
@@ -135,13 +135,13 @@ if exist "%CODEX_MATE_EXE%" (
 )
 if errorlevel 1 goto error
 echo.
-echo Transparent watcher disabled. Use the MenuMux shortcut for direct launch.
+echo Transparent watcher disabled. Use the Codex MenuMux shortcut for direct launch.
 pause
 goto end
 
 :doctor
 echo.
-echo Running MenuMux doctor...
+echo Running Codex MenuMux doctor...
 if exist "%CODEX_MATE_EXE%" (
     "%CODEX_MATE_EXE%" doctor --json
 ) else (
@@ -160,7 +160,7 @@ exit /b 1
 :missing_python
 echo.
 echo Python was not found and CodexMate.exe is not in this folder.
-echo Download MenuMux-windows.zip from the latest GitHub Release, unzip it, then run setup.bat again.
+echo Download Codex-MenuMux-windows.zip from the latest GitHub Release, unzip it, then run setup.bat again.
 pause
 exit /b 1
 

@@ -1,21 +1,21 @@
 # Changelog
 
-## 2.2.0 — MenuMux initial public release
+## 1.0.0 — Codex MenuMux initial public release
 
 [English README](README.md) | [中文说明](README.zh-CN.md)
 
-- Rebranded the public distribution from Codex Mate to MenuMux while retaining internal compatibility identifiers.
+- Rebranded the public distribution from Codex Mate to Codex MenuMux while retaining internal compatibility identifiers.
 - Added a merged native model catalog and local Responses router with model-name dispatch.
 - Kept top-level `model_provider = "openai"` and official ChatGPT authentication.
 - Added provider create, edit, delete, discovery, and undo controls without exposing stored API keys.
 - Added configuration backups, official-routing recovery, a macOS emergency script, and restart-safe watcher behavior.
 - Added current `ChatGPT.app` runtime support, diagnostic hardening, session tools, and bilingual installation documentation.
 - Removed legacy CC Switch integration, legacy provider-mode controls, outdated community links, and obsolete authentication controls.
-- Moved update checks and issue reporting to `xizixia/MenuMux`.
+- Moved update checks and issue reporting to `xizixia/Codex-MenuMux`.
 
 ### 中文摘要
 
-- 对外名称改为 MenuMux，同时保留旧模块名和数据目录，避免升级中断。
+- 对外名称改为 Codex MenuMux，同时保留旧模块名和数据目录，避免升级中断。
 - 第三方 Responses 模型可以合并进原生菜单，并由本机按模型名分流。
 - 顶层始终保持 `model_provider = "openai"`，继续使用官方 ChatGPT 登录态。
 - 增加供应商增删改查、模型发现、配置撤销、配置备份和官方直连恢复。

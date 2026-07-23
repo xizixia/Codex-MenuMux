@@ -9,19 +9,19 @@ def test_setup_command_offers_install_and_uninstall_choices():
     text = path.read_text(encoding="utf-8")
 
     assert text.startswith("#!/bin/sh")
-    assert "MenuMux Setup" in text
-    assert "[1]" in text and "Install MenuMux" in text
-    assert "[2]" in text and "Uninstall MenuMux" in text
-    assert "[3]" in text and "Update MenuMux" in text
+    assert "Codex MenuMux Setup" in text
+    assert "[1]" in text and "Install Codex MenuMux" in text
+    assert "[2]" in text and "Uninstall Codex MenuMux" in text
+    assert "[3]" in text and "Update Codex MenuMux" in text
     assert 'CODEX_MATE_BIN="./CodexMate"' in text
-    assert "MenuMux-macos.zip" in text
-    assert 'INSTALL_ROOT="$HOME/Applications/MenuMux"' in text
+    assert "Codex-MenuMux-macos.zip" in text
+    assert 'INSTALL_ROOT="$HOME/Applications/Codex MenuMux"' in text
     assert "-m pip install -e ." in text
     assert '-m codex_mate "$@"' in text
     assert "run_codex_mate setup" in text
     assert "run_codex_mate remove" in text
     assert "run_codex_mate update" in text
-    assert "Installing the MenuMux LaunchAgent and transparent watcher" in text
+    assert "Installing the Codex MenuMux LaunchAgent and transparent watcher" in text
     assert "legacy app shortcut" in text
     assert "Installing Codex Mate app" not in text
 

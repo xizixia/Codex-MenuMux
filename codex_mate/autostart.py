@@ -80,7 +80,7 @@ $Shortcut.TargetPath = $Exe
 $Shortcut.Arguments = $Args
 $Shortcut.WorkingDirectory = $ProjectRoot
 $Shortcut.WindowStyle = 7
-$Shortcut.Description = 'MenuMux watcher (auto-inject on app start)'
+$Shortcut.Description = 'Codex MenuMux watcher (auto-inject on app start)'
 $Shortcut.Save()
 $runValue = (Get-ItemProperty -Path {_ps_quote(run_key)} -Name '{WATCHER_RUN_NAME}').'{WATCHER_RUN_NAME}'
 Write-Output ("watch-install: HKCU Run = " + $runValue)

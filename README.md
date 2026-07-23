@@ -1,12 +1,12 @@
-# MenuMux
+# Codex MenuMux
 
 **English** | [简体中文](README.zh-CN.md)
 
-MenuMux is an unofficial, community-maintained companion for the Codex desktop app. It keeps Codex on the built-in `openai` provider while merging compatible third-party Responses API models into the native model menu and routing each request locally by model name.
+Codex MenuMux is an unofficial, community-maintained companion for the Codex desktop app. It keeps Codex on the built-in `openai` provider while merging compatible third-party Responses API models into the native model menu and routing each request locally by model name.
 
-> MenuMux is not affiliated with or endorsed by OpenAI. It is derived from [Codex Mate](https://github.com/serein431/Codex-Mate) under the MIT License. OpenAI, ChatGPT, Codex, and related marks belong to their respective owners.
+> Codex MenuMux is not affiliated with or endorsed by OpenAI. It is derived from [Codex Mate](https://github.com/serein431/Codex-Mate) under the MIT License. OpenAI, ChatGPT, Codex, and related marks belong to their respective owners.
 
-## Why MenuMux
+## Why Codex MenuMux
 
 - Use official and compatible third-party models from one native model menu.
 - Keep top-level `model_provider = "openai"`; no provider rewrite is required in the task database.
@@ -21,9 +21,9 @@ MenuMux is an unofficial, community-maintained companion for the Codex desktop a
 
 | Platform | Package | Python required | Status |
 | --- | --- | --- | --- |
-| macOS | `MenuMux-macos.zip` | No | Main development and live verification platform |
-| Windows | `MenuMux-windows.zip` | No | Build and automated tests are maintained; fresh-device verification is still needed |
-| Source | `MenuMux.zip` | Python 3.11+ | For development and auditing |
+| macOS | `Codex-MenuMux-macos.zip` | No | Main development and live verification platform |
+| Windows | `Codex-MenuMux-windows.zip` | No | Build and automated tests are maintained; fresh-device verification is still needed |
+| Source | `Codex-MenuMux.zip` | Python 3.11+ | For development and auditing |
 
 The current release supports both `/Applications/ChatGPT.app` and legacy `Codex.app` locations on macOS. Desktop app updates can change injection behavior; keep the recovery script available.
 
@@ -32,21 +32,21 @@ The current release supports both `/Applications/ChatGPT.app` and legacy `Codex.
 Paste the prompt below into the Codex or ChatGPT desktop app. This is the recommended path because the assistant can inspect the operating system, verify the downloaded checksum, preserve the current configuration, and report the real health status.
 
 ```text
-Install MenuMux from https://github.com/xizixia/MenuMux on this computer.
+Install Codex MenuMux from https://github.com/xizixia/Codex-MenuMux on this computer.
 
 Safety requirements:
 1. Read the repository README, LICENSE, ATTRIBUTION.md, latest release notes, and installer before changing anything.
 2. Detect the operating system and CPU architecture. Download only the matching asset from the latest GitHub Release:
-   - macOS: MenuMux-macos.zip
-   - Windows: MenuMux-windows.zip
+   - macOS: Codex-MenuMux-macos.zip
+   - Windows: Codex-MenuMux-windows.zip
 3. Download the matching .sha256 file and verify the archive before extracting it. Stop if the checksum does not match.
 4. Do not use a curl-pipe-shell command, do not disable Gatekeeper or antivirus globally, and do not request or expose any API key.
 5. Before installation, back up ~/.codex/config.toml if it exists. Do not modify auth.json, task databases, session rollout files, or unrelated settings.
 6. Check whether a Codex/ChatGPT task is running. Do not quit or restart the desktop app until you explain what will be interrupted and I explicitly approve.
-7. On macOS, keep the installed files in ~/Applications/MenuMux and install the LaunchAgent plus the desktop emergency recovery script. On Windows, keep the extracted folder in a stable location and install the launcher shortcut.
+7. On macOS, keep the installed files in ~/Applications/Codex MenuMux and install the LaunchAgent plus the desktop emergency recovery script. On Windows, keep the extracted folder in a stable location and install the launcher shortcut.
 8. Run the built-in doctor and model-router status checks after installation. Verify the watcher, CDP port, helper, official routing, native model catalog, and emergency recovery path.
 9. Test one short official-model request first. If I have configured a third-party provider, test one short request through it without printing the key. Confirm hot switching only after both paths work.
-10. If any routing test fails, pause MenuMux and restore official routing before ending. Tell me exactly what changed, where the backup is, and whether a restart is still needed.
+10. If any routing test fails, pause Codex MenuMux and restore official routing before ending. Tell me exactly what changed, where the backup is, and whether a restart is still needed.
 ```
 
 Do not ask the assistant to star the repository, bypass system security, or silently terminate running work.
@@ -55,39 +55,39 @@ Do not ask the assistant to star the repository, bypass system security, or sile
 
 ### macOS
 
-1. Open [Releases](https://github.com/xizixia/MenuMux/releases/latest).
-2. Download `MenuMux-macos.zip` and `MenuMux-macos.zip.sha256`.
+1. Open [Releases](https://github.com/xizixia/Codex-MenuMux/releases/latest).
+2. Download `Codex-MenuMux-macos.zip` and `Codex-MenuMux-macos.zip.sha256`.
 3. In Terminal, verify the download:
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c MenuMux-macos.zip.sha256
+   shasum -a 256 -c Codex-MenuMux-macos.zip.sha256
    ```
 
-4. Extract the archive. Open the `MenuMux` folder, right-click `setup.command`, choose **Open**, and select **Install MenuMux**.
-5. The installer copies the maintained package to `~/Applications/MenuMux`, registers a user LaunchAgent, and creates `~/Desktop/恢复 Codex 官方连接.command`.
+4. Extract the archive. Open the `Codex-MenuMux` folder, right-click `setup.command`, choose **Open**, and select **Install Codex MenuMux**.
+5. The installer copies the maintained package to `~/Applications/Codex MenuMux`, registers a user LaunchAgent, and creates `~/Desktop/恢复 Codex 官方连接.command`.
 6. Finish or pause running tasks, then restart the Codex/ChatGPT desktop app once. Look for the **MM** button.
 
 If macOS blocks the unsigned community binary, use Finder's right-click **Open** flow. Do not disable Gatekeeper globally. Public releases are currently not notarized.
 
 ### Windows
 
-1. Download `MenuMux-windows.zip` and its `.sha256` file from [Releases](https://github.com/xizixia/MenuMux/releases/latest).
+1. Download `Codex-MenuMux-windows.zip` and its `.sha256` file from [Releases](https://github.com/xizixia/Codex-MenuMux/releases/latest).
 2. Verify the checksum in PowerShell:
 
    ```powershell
-   (Get-FileHash .\MenuMux-windows.zip -Algorithm SHA256).Hash.ToLower()
-   Get-Content .\MenuMux-windows.zip.sha256
+   (Get-FileHash .\Codex-MenuMux-windows.zip -Algorithm SHA256).Hash.ToLower()
+   Get-Content .\Codex-MenuMux-windows.zip.sha256
    ```
 
 3. Extract the folder to a stable location; do not run it from inside the ZIP.
-4. Run `setup.bat`, choose **Install MenuMux**, and use the created shortcut to start the desktop app.
+4. Run `setup.bat`, choose **Install Codex MenuMux**, and use the created shortcut to start the desktop app.
 
 ### Source installation
 
 ```bash
-git clone https://github.com/xizixia/MenuMux.git
-cd MenuMux
+git clone https://github.com/xizixia/Codex-MenuMux.git
+cd Codex-MenuMux
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e ".[test]"
@@ -119,7 +119,7 @@ Local Responses router
         `-- provider/model ---------> provider Base URL + provider API key
 ```
 
-When enabled, MenuMux:
+When enabled, Codex MenuMux:
 
 - backs up `~/.codex/config.toml`;
 - generates a merged local `model-catalog.json`;
@@ -162,7 +162,7 @@ Healthy macOS operation requires all three components: the watcher, CDP on `9229
 | `~/.codex/codex_mate_history_backups/` | Backups made by explicit history-repair operations |
 | `~/Desktop/恢复 Codex 官方连接.command` | macOS emergency recovery entry point |
 
-MenuMux does not operate a cloud service. Requests are sent either to the official authenticated endpoint or to the provider you configured. Review each provider's privacy terms before sending sensitive material.
+Codex MenuMux does not operate a cloud service. Requests are sent either to the official authenticated endpoint or to the provider you configured. Review each provider's privacy terms before sending sensitive material.
 
 ## Known limitations
 
@@ -173,7 +173,7 @@ MenuMux does not operate a cloud service. Requests are sent either to the offici
 
 ## Reporting an issue
 
-Use [GitHub Issues](https://github.com/xizixia/MenuMux/issues/new/choose). Run `python -m codex_mate logs` first and attach only the redacted archive after checking it. Never post API keys, bearer tokens, account identifiers, or private conversation content.
+Use [GitHub Issues](https://github.com/xizixia/Codex-MenuMux/issues/new/choose). Run `python -m codex_mate logs` first and attach only the redacted archive after checking it. Never post API keys, bearer tokens, account identifiers, or private conversation content.
 
 Security-sensitive reports should follow [SECURITY.md](SECURITY.md).
 
@@ -188,7 +188,7 @@ Release assets are built by GitHub Actions from the tagged commit. Each archive 
 
 ## License, attribution, and naming
 
-MenuMux is distributed under the [MIT License](LICENSE). The original copyright and permission notice are preserved. See [ATTRIBUTION.md](ATTRIBUTION.md) for the derivative-work notice and naming rationale.
+Codex MenuMux is distributed under the [MIT License](LICENSE). The original copyright and permission notice are preserved. See [ATTRIBUTION.md](ATTRIBUTION.md) for the derivative-work notice and naming rationale.
 
 MIT permits modification, renaming, redistribution, sublicensing, and sale, provided the copyright and permission notice remains in copies or substantial portions. MIT does not grant trademark rights. The new name and the explicit non-affiliation statement are intended to reduce confusion; they are not a legal opinion or a guarantee against all claims.
 

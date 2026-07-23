@@ -461,7 +461,7 @@ def prepare_windows_codex_relaunch(debug_port: int, *, force_restart: bool = Fal
     if not wait_until_windows_codex_stops():
         raise RuntimeError(
             "Codex is already running without the required DevTools port and could not be stopped. "
-            "Quit the desktop app manually, then run MenuMux again."
+            "Quit the desktop app manually, then run Codex MenuMux again."
         )
 
 
@@ -538,7 +538,7 @@ def prepare_macos_codex_relaunch(debug_port: int, *, force_restart: bool = False
     if not wait_until_macos_codex_stops():
         raise RuntimeError(
             "Codex is already running without the required DevTools port and could not be stopped. "
-            "Quit the desktop app manually, then run MenuMux again."
+            "Quit the desktop app manually, then run Codex MenuMux again."
         )
 
 
@@ -585,7 +585,7 @@ def inject_with_retry(
     if last_error is not None:
         raise RuntimeError(
             f"DevTools port {debug_port} did not become available. "
-            "Quit any already-running Codex window and launch MenuMux again."
+            "Quit any already-running Codex window and launch Codex MenuMux again."
         ) from last_error
     raise RuntimeError("Codex injection failed")
 

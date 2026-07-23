@@ -3,18 +3,18 @@ set -eu
 
 cd "$(dirname "$0")"
 CODEX_MATE_BIN="./CodexMate"
-INSTALL_ROOT="$HOME/Applications/MenuMux"
+INSTALL_ROOT="$HOME/Applications/Codex MenuMux"
 
 if [ -n "${TERM:-}" ] && [ "${TERM:-}" != "dumb" ]; then
   clear || true
 fi
 printf '%s\n' '========================================'
-printf '%s\n' '           MenuMux Setup'
+printf '%s\n' '           Codex MenuMux Setup'
 printf '%s\n' '========================================'
 printf '\n'
-printf '%s\n' '[1] Install MenuMux'
-printf '%s\n' '[2] Uninstall MenuMux'
-printf '%s\n' '[3] Update MenuMux'
+printf '%s\n' '[1] Install Codex MenuMux'
+printf '%s\n' '[2] Uninstall Codex MenuMux'
+printf '%s\n' '[3] Update Codex MenuMux'
 printf '%s\n' '[4] Export diagnostic logs'
 printf '%s\n' '[5] Exit'
 printf '\n'
@@ -45,7 +45,7 @@ run_codex_mate() {
     return
   fi
   printf '\n%s\n' 'Python was not found and the bundled CodexMate executable is not in this folder.'
-  printf '%s\n' 'Download MenuMux-macos.zip from the latest GitHub Release, unzip it, then run setup.command again.'
+  printf '%s\n' 'Download Codex-MenuMux-macos.zip from the latest GitHub Release, unzip it, then run setup.command again.'
   printf '\n%s' 'Press Enter to close...'
   read _
   exit 1
@@ -70,25 +70,25 @@ run_install() {
     chmod +x "$INSTALL_ROOT/CodexMate" "$INSTALL_ROOT/setup.command"
     CODEX_MATE_BIN="$INSTALL_ROOT/CodexMate"
   fi
-  printf '\n%s\n' 'Installing the MenuMux LaunchAgent and transparent watcher...'
+  printf '\n%s\n' 'Installing the Codex MenuMux LaunchAgent and transparent watcher...'
   run_codex_mate setup
-  printf '\n%s\n' 'MenuMux installed successfully.'
-  printf '%s\n' 'You can keep launching the Codex desktop app normally; MenuMux will take over automatically.'
+  printf '\n%s\n' 'Codex MenuMux installed successfully.'
+  printf '%s\n' 'You can keep launching the Codex desktop app normally; Codex MenuMux will take over automatically.'
 }
 
 run_uninstall() {
-  printf '\n%s\n' 'Uninstalling the MenuMux LaunchAgent, transparent watcher, and legacy app shortcut...'
+  printf '\n%s\n' 'Uninstalling the Codex MenuMux LaunchAgent, transparent watcher, and legacy app shortcut...'
   run_codex_mate remove
-  printf '\n%s\n' 'MenuMux uninstalled successfully.'
+  printf '\n%s\n' 'Codex MenuMux uninstalled successfully.'
 }
 
 run_update() {
-  printf '\n%s\n' 'Updating MenuMux from GitHub Release...'
+  printf '\n%s\n' 'Updating Codex MenuMux from GitHub Release...'
   if [ -x "$CODEX_MATE_BIN" ]; then
-    printf '%s\n' 'Bundled executable installs are updated by downloading the latest MenuMux-macos.zip and running setup.command again.'
+    printf '%s\n' 'Bundled executable installs are updated by downloading the latest Codex-MenuMux-macos.zip and running setup.command again.'
   else
     run_codex_mate update
-    printf '\n%s\n' 'MenuMux update finished.'
+    printf '\n%s\n' 'Codex MenuMux update finished.'
   fi
 }
 

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-mate"
-version = "2.2.0"
-description = "MenuMux: an unofficial external companion and local Responses router for the Codex desktop app"
+version = "1.0.0"
+description = "Codex MenuMux: an unofficial external companion and local Responses router for the Codex desktop app"
 license = {file = "LICENSE"}
 requires-python = ">=3.11"
 dependencies = [
@@ -21,9 +21,9 @@ test = ["pytest>=8.0"]
 codex-mate = "codex_mate.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/xizixia/MenuMux"
-Issues = "https://github.com/xizixia/MenuMux/issues"
-Releases = "https://github.com/xizixia/MenuMux/releases"
+Homepage = "https://github.com/xizixia/Codex-MenuMux"
+Issues = "https://github.com/xizixia/Codex-MenuMux/issues"
+Releases = "https://github.com/xizixia/Codex-MenuMux/releases"
 
 [tool.setuptools.package-data]
 codex_mate = ["assets/*", "inject/*.js"]

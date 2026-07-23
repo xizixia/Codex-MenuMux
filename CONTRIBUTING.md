@@ -1,6 +1,6 @@
-# Contributing to MenuMux
+# Contributing to Codex MenuMux
 
-Thanks for helping improve MenuMux. This project is a local companion
+Thanks for helping improve Codex MenuMux. This project is a local companion
 launcher and maintenance toolkit for the Codex desktop app, so changes should
 stay careful, reversible, and easy to diagnose.
 
@@ -23,7 +23,7 @@ pytest -q
 ## Contribution Guidelines
 
 - Keep changes scoped to one behavior or platform flow at a time.
-- Do not modify the installed desktop app bundle. MenuMux should keep working
+- Do not modify the installed desktop app bundle. Codex MenuMux should keep working
   through external launchers, Chrome DevTools Protocol injection, local helper
   APIs, and local configuration/state repair.
 - Preserve user escape hatches such as `launch --no-history-sync`.

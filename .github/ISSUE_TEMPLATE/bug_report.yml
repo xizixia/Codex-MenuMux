@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible MenuMux problem
+description: Report a reproducible Codex MenuMux problem
 title: "[Bug]: "
 labels: [bug]
 body:
@@ -10,8 +10,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: MenuMux version
-      placeholder: v2.2.0
+      label: Codex MenuMux version
+      placeholder: v1.0.0
     validations:
       required: true
   - type: dropdown

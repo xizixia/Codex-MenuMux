@@ -4,9 +4,9 @@ from pathlib import Path
 def test_release_workflow_builds_no_python_assets():
     text = Path(".github/workflows/release-assets.yml").read_text(encoding="utf-8")
 
-    assert "MenuMux.zip" in text
-    assert "MenuMux-windows.zip" in text
-    assert "MenuMux-macos.zip" in text
+    assert "Codex-MenuMux.zip" in text
+    assert "Codex-MenuMux-windows.zip" in text
+    assert "Codex-MenuMux-macos.zip" in text
     assert ".sha256" in text
     assert "pip wheel --no-deps --wheel-dir dist ." in text
     assert "dist/*.whl" in text
