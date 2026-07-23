@@ -1,6 +1,6 @@
-# Security Policy
+# ResponseBridge Security Policy
 
-Codex Mate interacts with local Codex configuration, local history files,
+ResponseBridge interacts with local Codex configuration, local history files,
 SQLite state, launcher shortcuts, and helper-server endpoints. Please report
 security-sensitive issues privately instead of opening a public issue.
 
@@ -11,7 +11,7 @@ repository owner on GitHub with:
 
 - A short description of the issue.
 - Steps to reproduce it.
-- The affected operating system and Codex Mate version.
+- The affected operating system and ResponseBridge version.
 - Whether the issue can modify local Codex state, expose local files, or run
   unintended commands.
 
@@ -30,6 +30,12 @@ Security reports are especially useful for:
 
 ## Project Boundaries
 
-Codex Mate does not modify the installed Codex App bundle and should not
+ResponseBridge does not modify the installed desktop app bundle and should not
 replace `app.asar` or other application files. Enhancements should remain
 external, inspectable, and reversible.
+
+Do not open a public issue for a vulnerability that exposes credentials, local
+files, or arbitrary command execution. Use GitHub's private vulnerability
+reporting feature when it is enabled for this repository. If private reporting
+is unavailable, contact the repository owner through their GitHub profile
+without including secrets or exploit data in the first message.

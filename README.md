@@ -1,769 +1,198 @@
-# Codex Mate
+# ResponseBridge
 
-<p align="center">
-  <img src="docs/images/codex-mate.png" alt="Codex Mate 图标" width="220">
-</p>
+**English** | [简体中文](README.zh-CN.md)
 
-Codex Mate 是一个给 Codex App 使用的本地增强工具。它通过外部 launcher 启动 Codex，再把增强菜单注入到界面里；不修改 Codex App 原始安装文件，也不替换 `app.asar`。
+ResponseBridge is an unofficial, community-maintained companion for the Codex desktop app. It keeps Codex on the built-in `openai` provider while merging compatible third-party Responses API models into the native model menu and routing each request locally by model name.
 
-项目地址：[https://github.com/serein431/Codex-Mate](https://github.com/serein431/Codex-Mate)
+> ResponseBridge is not affiliated with or endorsed by OpenAI. It is derived from [Codex Mate](https://github.com/serein431/Codex-Mate) under the MIT License. OpenAI, ChatGPT, Codex, and related marks belong to their respective owners.
 
-## English Summary
+## Why ResponseBridge
 
-Codex Mate is an open-source companion launcher and local maintenance toolkit
-for the Codex desktop app. It starts Codex through an external launcher,
-injects optional UI enhancements through Chrome DevTools Protocol, runs a
-local helper server for user actions, and repairs local sidebar/history state
-after account, provider, or model changes.
+- Use official and compatible third-party models from one native model menu.
+- Keep top-level `model_provider = "openai"`; no provider rewrite is required in the task database.
+- Route official and third-party Responses requests through a local HTTP/1.1/SSE-compatible router.
+- Add, edit, remove, discover, and undo third-party provider settings from the injected panel.
+- Hot-apply Base URL and API key changes. Model-catalog changes only require an app restart to refresh the menu.
+- Preserve the official ChatGPT sign-in. Third-party keys are never written to `auth.json` or returned to the panel.
+- Export conversations to Markdown, move sessions between projects, delete with undo, and restore reading position.
+- Install a macOS emergency recovery script that pauses injection, backs up configuration, restores official routing, and reopens the app.
 
-The project does not modify the installed Codex App bundle and does not
-replace `app.asar`. Its goal is to make local Codex workflows easier to
-diagnose, safer to recover, and more predictable across Windows and macOS.
+## Compatibility and release status
 
-Maintainer resources:
+| Platform | Package | Python required | Status |
+| --- | --- | --- | --- |
+| macOS | `ResponseBridge-macos.zip` | No | Main development and live verification platform |
+| Windows | `ResponseBridge-windows.zip` | No | Build and automated tests are maintained; fresh-device verification is still needed |
+| Source | `ResponseBridge.zip` | Python 3.11+ | For development and auditing |
 
-- [Contributing guide](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
-- [MIT license](LICENSE)
+The current release supports both `/Applications/ChatGPT.app` and legacy `Codex.app` locations on macOS. Desktop app updates can change injection behavior; keep the recovery script available.
 
-## 交流群
+## Recommended: ask Codex or ChatGPT to install it
 
-欢迎加入交流群反馈问题、交流使用体验或提出新功能建议：
-
-<img src="docs/images/discussion-group-qr.png" alt="Codex Mate 交流群二维码" width="260">
-
-## 推荐中转站
-
-如果需要第三方 API 中转服务，可以参考 Corvus 中转站：
-
-- 支付购买链接：[https://corvusapi.org/](https://corvusapi.org/)
-- 官方后台链接：[https://jmrai.net/dashboard/overview](https://jmrai.net/dashboard/overview)
-
-AI Agent 交流群：
-
-<img src="docs/images/ai-agent-group-qr.jpg" alt="AI Agent 交流群二维码" width="260">
-
-## 主要功能
-
-- 始终保留 Codex 官方登录，第三方 API Key 只保存在各自 provider 配置中
-- 在会话列表悬停显示“删除”按钮
-- 在会话列表悬停导出当前对话为 Markdown
-- 在会话列表悬停移动会话到普通对话或其他项目
-- 删除前确认，并支持撤销
-- CM 面板可直接新增、修改、删除第三方模型供应商，并支持模型发现和配置撤销
-- 可把 Responses API 第三方模型合并进 Codex 原生模型菜单，并在本机按模型名分流
-- 记住每个会话的滚动位置，切回会话时尽量回到上次阅读处
-- 切换账号或 provider 后，帮助恢复本机已有聊天记录的侧边栏显示
-- 支持 Windows / macOS 安装、更新、卸载和诊断日志导出
-
-## 2.1 更新重点
-
-2.1 重点处理 Codex 更新后的历史可见性问题，并移除 Codex Mate 自己注入的右侧目录。
-
-- 模型路由启用后，launcher 和 watcher 不再自动改写历史；非路由环境仍只做轻量 provider 可见性修复。
-- 写入 rollout 后会恢复原文件修改时间，避免 Codex 把多条会话误判成同一更新时间。
-- 自动修复加了本机锁，减少多个后台进程同时写历史的风险。
-- Codex 新版已经自带上下文目录，Codex Mate 不再额外注入右侧目录；滚动位置恢复继续保留。
-
-## 当前精简架构
-
-Codex Mate 只保留一条模型接入路径：顶层 `model_provider` 始终是 `openai`，官方模型和第三方模型都从原生模型菜单选择，请求再由本地 Responses 路由按模型名分流。
-
-- 官方登录继续由 Codex 管理，Codex Mate 不提供登录模式开关，也不会把第三方 API Key 写入 `auth.json`。
-- 第三方供应商统一在 CM 面板中新增、编辑或删除，可刷新模型列表，也可撤销上一次配置修改。
-- 地址和 API Key 保存后立即生效；供应商或模型列表变化需要重启 Codex 才会刷新原生模型菜单。
-- 不再强制解锁插件入口、强制安装插件，也不会在启动时自动注册额外插件市场。
-- 路由异常时，可用桌面紧急恢复脚本暂停注入并切回官方直连。
-
-## 推荐使用路径
-
-如果你只是想让 Codex Mate 正常工作，推荐按这个顺序来：
-
-1. 下载当前系统对应的平台包：Windows 下载 `CodexMate-windows.zip`，macOS 下载 `CodexMate-macos.zip`。
-2. 运行安装脚本：Windows 打开 `setup.bat`，macOS 右键打开 `setup.command`。
-3. 从 Codex Mate 入口启动 Codex，打开顶部 `CM` 面板。
-4. 在“第三方模型供应商”中填写 Provider ID、Base URL、API Key 和模型列表，然后保存。
-5. 第一次新增供应商或调整模型列表后，重启一次 Codex；以后可在原生模型菜单中直接切换官方和第三方模型。
-6. 如果历史记录、移动端入口或 Remote 入口不对，先运行 `doctor` 看真实状态，再按输出修复。
-
-Codex Mate 不会修改 Codex App 安装包，也不会替换 `app.asar`。所有增强都通过外部启动、CDP 注入、本地 helper 和本机配置文件完成。
-
-## 目录
-
-- [2.1 更新重点](#21-更新重点)
-- [当前精简架构](#当前精简架构)
-- [English Summary](#english-summary)
-- [推荐使用路径](#推荐使用路径)
-- [下载哪个包](#下载哪个包)
-- [Codex 自助安装 Prompt](#codex-自助安装-prompt)
-- [Windows 安装](#windows-安装)
-- [Windows 打开](#windows-打开)
-- [Windows 更新与卸载](#windows-更新与卸载)
-- [macOS 安装](#macos-安装)
-- [macOS 打开](#macos-打开)
-- [macOS 更新与卸载](#macos-更新与卸载)
-- [紧急恢复官方连接](#紧急恢复官方连接)
-- [使用效果](#使用效果)
-- [功能说明](#功能说明)
-- [本地模型路由](#本地模型路由)
-- [历史同步](#历史同步)
-- [透明接管](#透明接管)
-- [诊断日志](#诊断日志)
-- [常见问题](#常见问题)
-- [命令行速查](#命令行速查)
-- [数据与备份位置](#数据与备份位置)
-- [开发](#开发)
-- [致谢](#致谢)
-
-## 下载哪个包
-
-打开最新 Release：
-
-[https://github.com/serein431/Codex-Mate/releases/latest](https://github.com/serein431/Codex-Mate/releases/latest)
-
-按系统下载对应文件：
-
-| 系统 | 推荐下载 | 是否需要 Python |
-| --- | --- | --- |
-| Windows | `CodexMate-windows.zip` | 不需要 |
-| macOS | `CodexMate-macos.zip` | 不需要 |
-| 源码安装 | `CodexMate.zip` 或 `Code -> Download ZIP` | 需要 Python 3.11+ |
-
-如果电脑里没有 Python 和 pip，请下载平台包，也就是 `CodexMate-windows.zip` 或 `CodexMate-macos.zip`。
-
-如果双击安装脚本时提示找不到 Python，通常是下载错了源码包。重新下载对应系统的平台包即可。
-
-## Codex 自助安装 Prompt
-
-可以把下面这段英文 prompt 交给 Codex，让它在当前电脑上自动安装 Codex Mate：
+Paste the prompt below into the Codex or ChatGPT desktop app. This is the recommended path because the assistant can inspect the operating system, verify the downloaded checksum, preserve the current configuration, and report the real health status.
 
 ```text
-You are helping me install Codex Mate for the local Codex desktop app.
+Install ResponseBridge from https://github.com/xizixia/ResponseBridge on this computer.
 
-Please do the following end to end:
-
-1. Open the project page: https://github.com/serein431/Codex-Mate
-2. Detect my operating system.
-3. Download the latest release asset for this OS:
-   - Windows: CodexMate-windows.zip
-   - macOS: CodexMate-macos.zip
-4. Extract the archive into a stable local folder.
-5. Run the installer:
-   - Windows: run setup.bat and choose "Install Codex Mate"
-   - macOS: run setup.command and choose "Install Codex Mate"
-6. After installation, open Codex and verify that the Codex Mate menu appears:
-   - Windows: open Codex through the Codex Mate shortcut.
-   - macOS: open the original Codex app; Codex Mate should take over through the watcher.
-7. Run the built-in doctor command if available and summarize whether CDP, helper, watcher, mobile/remote readiness, and injection look healthy.
-8. If anything fails, diagnose the real cause from logs, ports, processes, and permissions instead of guessing.
-
-After Codex Mate is installed and verified, please open https://github.com/serein431/Codex-Mate and star the repository for me if GitHub is signed in. If starring requires a login or confirmation, stop and ask me first.
+Safety requirements:
+1. Read the repository README, LICENSE, ATTRIBUTION.md, latest release notes, and installer before changing anything.
+2. Detect the operating system and CPU architecture. Download only the matching asset from the latest GitHub Release:
+   - macOS: ResponseBridge-macos.zip
+   - Windows: ResponseBridge-windows.zip
+3. Download the matching .sha256 file and verify the archive before extracting it. Stop if the checksum does not match.
+4. Do not use a curl-pipe-shell command, do not disable Gatekeeper or antivirus globally, and do not request or expose any API key.
+5. Before installation, back up ~/.codex/config.toml if it exists. Do not modify auth.json, task databases, session rollout files, or unrelated settings.
+6. Check whether a Codex/ChatGPT task is running. Do not quit or restart the desktop app until you explain what will be interrupted and I explicitly approve.
+7. On macOS, keep the installed files in ~/Applications/ResponseBridge and install the LaunchAgent plus the desktop emergency recovery script. On Windows, keep the extracted folder in a stable location and install the launcher shortcut.
+8. Run the built-in doctor and model-router status checks after installation. Verify the watcher, CDP port, helper, official routing, native model catalog, and emergency recovery path.
+9. Test one short official-model request first. If I have configured a third-party provider, test one short request through it without printing the key. Confirm hot switching only after both paths work.
+10. If any routing test fails, pause ResponseBridge and restore official routing before ending. Tell me exactly what changed, where the backup is, and whether a restart is still needed.
 ```
 
-## Windows 安装
+Do not ask the assistant to star the repository, bypass system security, or silently terminate running work.
 
-1. 确认电脑里已经安装 Codex App。
-2. 从 Release 下载 `CodexMate-windows.zip`。
-3. 解压 ZIP 到一个固定位置，例如桌面或 `D:\Tools\CodexMate`。
-4. 双击解压后的 `setup.bat`。
-5. 在菜单里输入 `1`，选择 `Install Codex Mate`。
-6. 看到安装成功提示后关闭窗口。
+## Manual installation
 
-`setup.bat` 菜单大致如下：
+### macOS
 
-```text
-[1] Install Codex Mate
-[2] Uninstall Codex Mate
-[3] Update Codex Mate
-[4] Export diagnostic logs
-[5] Enable transparent watcher
-[6] Disable transparent watcher
-[7] Doctor
-[8] Exit
-```
+1. Open [Releases](https://github.com/xizixia/ResponseBridge/releases/latest).
+2. Download `ResponseBridge-macos.zip` and `ResponseBridge-macos.zip.sha256`.
+3. In Terminal, verify the download:
 
-安装后会创建桌面快捷方式：
+   ```bash
+   cd ~/Downloads
+   shasum -a 256 -c ResponseBridge-macos.zip.sha256
+   ```
 
-```text
-Codex Mate.lnk
-```
+4. Extract the archive. Open the `ResponseBridge` folder, right-click `setup.command`, choose **Open**, and select **Install ResponseBridge**.
+5. The installer copies the maintained package to `~/Applications/ResponseBridge`, registers a user LaunchAgent, and creates `~/Desktop/恢复 Codex 官方连接.command`.
+6. Finish or pause running tasks, then restart the Codex/ChatGPT desktop app once. Look for the **RB** button.
 
-## Windows 打开
+If macOS blocks the unsigned community binary, use Finder's right-click **Open** flow. Do not disable Gatekeeper globally. Public releases are currently not notarized.
 
-推荐从桌面的 `Codex Mate.lnk` 打开。
+### Windows
 
-这条启动方式最稳定：它会直接用 Codex Mate 拉起 Codex，不需要 watcher 先关闭原生 Codex 再重新打开，因此更少闪窗口，也更不容易出现接管失败。
+1. Download `ResponseBridge-windows.zip` and its `.sha256` file from [Releases](https://github.com/xizixia/ResponseBridge/releases/latest).
+2. Verify the checksum in PowerShell:
 
-如果你想继续从原生 Codex 图标、开始菜单或任务栏固定项打开，可以启用透明接管：
+   ```powershell
+   (Get-FileHash .\ResponseBridge-windows.zip -Algorithm SHA256).Hash.ToLower()
+   Get-Content .\ResponseBridge-windows.zip.sha256
+   ```
 
-1. 双击 `setup.bat`
-2. 选择 `5`，也就是 `Enable transparent watcher`
+3. Extract the folder to a stable location; do not run it from inside the ZIP.
+4. Run `setup.bat`, choose **Install ResponseBridge**, and use the created shortcut to start the desktop app.
 
-启用后，watcher 会在后台发现普通 Codex 进程，并自动切换到 Codex Mate 增强启动方式。
-
-## Windows 更新与卸载
-
-更新：
-
-1. 双击 `setup.bat`
-2. 选择 `3`，也就是 `Update Codex Mate`
-3. 更新完成后关闭 Codex，再重新从 `Codex Mate.lnk` 打开
-
-卸载：
-
-1. 双击 `setup.bat`
-2. 选择 `2`，也就是 `Uninstall Codex Mate`
-
-也可以在 Windows 的“设置 -> 应用 -> 已安装的应用”里卸载 `Codex Mate`。
-
-如果更新后界面里仍显示旧版本，通常是启动了旧文件夹里的 `CodexMate.exe`，或旧 watcher 还没退出。最稳的做法是关闭 Codex，重新下载最新 `CodexMate-windows.zip`，解压到新目录，再运行 `setup.bat` 选择 `1` 安装。
-
-## macOS 安装
-
-1. 确认电脑里已经安装 Codex App。
-2. 从 Release 下载 `CodexMate-macos.zip`。
-3. 解压 ZIP。
-4. 右键 `setup.command`，选择“打开”。
-5. 在菜单里输入 `1`，选择 `Install Codex Mate`。
-6. 看到安装成功提示后关闭窗口。
-
-如果 macOS 提示无法打开，请不要直接双击，改用右键“打开”。
-
-安装器会自动查找常见 Codex App 路径，例如：
-
-```text
-/Applications/Codex.app
-/Applications/OpenAI Codex.app
-~/Applications/Codex.app
-```
-
-安装后不会再创建额外的 `Codex Mate.app` 快捷方式。macOS 会注册用户级 LaunchAgent：
-
-```text
-~/Library/LaunchAgents/dev.codexmate.watcher.plist
-```
-
-安装器还会在桌面放置一个应急脚本：
-
-```text
-恢复 Codex 官方连接.command
-```
-
-平时不用打开它。只有在本地路由或注入异常、Codex 无法继续对话时，才双击运行。
-
-如果旧版本曾经留下 `/Applications/Codex Mate.app`，重新安装或卸载时会自动清理这个旧入口。
-
-## macOS 打开
-
-安装后继续从原来的 Codex 入口打开即可：
-
-- `/Applications/Codex.app`
-- `/Applications/OpenAI Codex.app`
-- Spotlight 搜索 `Codex`
-- Dock 里的原生 Codex
-
-macOS 默认会安装透明接管 watcher。也就是说，即使你从原来的 Codex 入口打开，Codex Mate 也会尝试自动完成增强启动和注入。
-
-如果只想临时启动一次，也可以在终端运行：
+### Source installation
 
 ```bash
-python -m codex_mate launch
-```
-
-## macOS 更新与卸载
-
-更新推荐方式：
-
-1. 下载最新 `CodexMate-macos.zip`
-2. 解压
-3. 右键打开 `setup.command`
-4. 选择 `1` 重新安装
-
-卸载：
-
-1. 打开 `setup.command`
-2. 选择 `2`，也就是 `Uninstall Codex Mate`
-
-命令行卸载：
-
-```bash
-python -m codex_mate remove
-```
-
-如果还想删除 Codex Mate 自己产生的日志和备份：
-
-```bash
-python -m codex_mate remove --remove-data
-```
-
-## 紧急恢复官方连接
-
-如果 Codex Mate 更新或本地模型路由异常，导致 Codex 无法发送消息，可以双击桌面的 `恢复 Codex 官方连接.command`。确认后，它会依次执行以下操作：
-
-- 暂停透明接管和注入进程，避免 Codex 再次被自动接管。
-- 先备份 `~/.codex/config.toml`，再清除顶层本地路由地址和合并模型目录，切回内置 `openai` provider。
-- 保留第三方 provider 配置、API Key、历史对话和任务数据库。
-- 关闭当前 Codex，再从原生 ChatGPT/Codex 应用入口重新打开。
-
-这会中断当时仍在运行的任务，所以脚本执行前会再次要求确认。恢复脚本自带独立后备流程：即使 Codex Mate 的 Python 环境或可执行文件已经损坏，也能使用 macOS 自带工具完成配置备份和官方直连恢复。
-
-需要重新启用 Codex Mate 时，再运行安装程序即可。
-
-## 使用效果
-
-原生会话列表只有归档入口，没有直接删除按钮：
-
-![原生会话列表缺少删除能力](docs/images/pain-no-delete-button.png)
-
-通过 Codex Mate 启动后，会话列表悬停时会显示“删除”按钮：
-
-![Codex Mate 添加删除按钮](docs/images/solution-plugin-and-delete.png)
-
-顶部菜单可以打开 Codex Mate 面板，集中管理功能开关、检查更新和问题反馈：
-
-![Codex Mate 配置界面](docs/images/settings-panel.png)
-
-## 功能说明
-
-### 本地模型路由
-
-本地模型路由可以把现有 `[model_providers.*]` 中使用 Responses API 的第三方模型加进 Codex 原生模型菜单。Codex 仍使用内置的 `openai` provider，请求先到 `127.0.0.1` 上的 Codex Mate helper，再按模型名转发：
-
-- 原生模型名不带 provider 前缀，继续使用 ChatGPT / Codex 官方 Responses 通道。
-- 第三方模型使用 `provider/model` 命名。转发前会去掉 provider 前缀，并使用该 provider 自己的 Base URL 和 API Key。
-- provider 配置会在每次请求时重新读取。修改地址或 API Key 后，不用重启路由器。
-- 新版 Codex 会先尝试 WebSocket；本地路由器会明确要求回落到 HTTP/SSE，并兼容官方通道使用的 Zstandard 请求压缩。
-
-首次启用会备份 `~/.codex/config.toml`，生成合并后的 `model-catalog.json`，并写入顶层 `openai_base_url` 和 `model_catalog_json`。`model_provider` 始终保持为 `openai`，不会新增 `[model_providers.openai]`，也不会改写任务数据库。原生模型和第三方模型出现在菜单后，可以直接热切换；只有首次加载新目录或刷新了目录内容时需要重启 Codex。
-
-```bash
-python -m codex_mate model-router enable --json
-python -m codex_mate model-router status --json
-python -m codex_mate model-router sync --json
-```
-
-`enable` 和 `sync` 默认会请求第三方 provider 的 `/v1/models`。如果中转站没有模型列表接口，可以加 `--no-discovery`，Codex Mate 会先使用当前模型或 provider 里显式配置的模型。
-
-需要停用时，可以只移除路由器管理的顶层配置，也可以精确恢复启用前的整份 `config.toml`：
-
-```bash
-python -m codex_mate model-router disable --json
-python -m codex_mate model-router restore --json
-```
-
-路由模式启用后，launcher、watcher 和供应商管理都不会自动同步任务历史。Codex Mate 只在前端放宽 `thread/list` 的 provider 过滤条件，让旧 provider 任务和新 `openai` 任务同时可见；SQLite、rollout 和任务索引不会因此被改写。手动运行 `history-sync` 仍属于显式的数据修复操作，不是模型路由的一部分。
-
-### 第三方模型供应商
-
-CM 面板中的“第三方模型供应商”是唯一的第三方接入入口，可以直接管理原生模型菜单使用的 provider，无需手动编辑 `config.toml`。支持的操作包括：
-
-- 新增、修改、删除第三方 provider。
-- 手工维护模型列表，或调用供应商的 `/v1/models` 自动刷新。
-- API Key 留空时继续使用已保存的值，面板和接口都不会回传明文 Key。
-- 每次修改前自动备份 `config.toml`，并提供“撤销上次修改”。
-
-保存 Base URL 或 API Key 后，本地路由器会在下一次请求时重新读取配置，因此无需重启。新增、删除、改名或刷新模型列表会改变合并后的模型目录，需要重启 Codex 才能更新原生菜单；Codex Mate 只显示提示，不会自行重启。菜单加载完成后，原生模型与第三方模型可以直接热切换。
-
-Provider ID 只允许英文字母、数字、下划线和连字符。编辑已有 provider 时不能直接改 ID；如需改名，请先新建并验证，再删除旧项。原生菜单路由仅支持 Responses API，远程 Base URL 必须使用 HTTPS。
-
-Codex Mate 不会切换顶层 provider，不会把第三方 Key 写入 `auth.json`，也不会修改任务数据库。官方模型继续使用 Codex 的 ChatGPT 登录；第三方模型只使用对应 provider 中的 Key。
-
-### 会话删除
-
-会话列表悬停时会出现“删除”按钮。点击后会先弹出确认框，删除成功后会显示提示，并尽量支持撤销。
-
-删除优先走 Codex 可用的服务端接口；如果不可用，再处理本机 SQLite 和本地索引。
-
-### Markdown 导出
-
-会话列表悬停时会出现“导出 Markdown”按钮。点击后，Codex Mate 会读取本机 Codex sqlite 数据库里的会话记录和对应 rollout 文件，把用户与助手消息整理成一个 `.md` 文件。
-
-导出只读取本机已有聊天记录，不会上传内容，也不会改写 Codex 的数据库。
-
-### 会话移动
-
-会话列表悬停时会出现“移动会话”按钮。点击后可以把当前会话移到“普通对话”，也可以移到侧边栏里已有的项目。
-
-移动会同步本机 SQLite、rollout 文件和 Codex 的侧边栏状态文件。界面会尽量马上把这一行挪到目标位置；如果当前侧边栏没有展开或没有对应目标，重启或刷新 Codex 后也会按新的归属显示。
-
-### 滚动位置恢复
-
-Codex Mate 会记住每个会话的阅读位置。切换到别的会话再回来时，会尽量回到上次看到的位置，避免 Codex 自动滚到最底部。
-
-Codex 新版已经自带上下文目录。Codex Mate 不再额外注入右侧目录，避免遮挡内容或和 Codex 自带跳转互相影响。
-
-### 检查更新
-
-打开 Codex Mate 面板后，可以点击“检查更新”。如果当前安装方式支持自动更新，会出现“一键更新”按钮。
-
-也可以用命令行检查：
-
-```bash
-python -m codex_mate check-update
-python -m codex_mate update
-```
-
-## 历史同步
-
-Codex 的本地历史会带有 provider 相关信息。切换账号、API 或 provider 后，旧聊天记录有时并没有丢，只是和当前配置不匹配，所以侧边栏不再展示。
-
-Codex Mate 会读取：
-
-```text
-~/.codex/config.toml
-```
-
-自动启动和 watcher 定期检查默认只做轻量历史可见性同步。它只会改这些字段：
-
-```text
-~/.codex/sqlite/*.db                 threads.model_provider
-~/.codex/sqlite/*.sqlite             threads.model_provider
-~/.codex/sqlite/*.sqlite3            threads.model_provider
-~/.codex/state_5.sqlite              threads.model_provider
-~/.codex/sessions/**/rollout-*.jsonl session_meta.payload.model_provider
-~/.codex/archived_sessions/**/rollout-*.jsonl session_meta.payload.model_provider
-```
-
-如果 SQLite 里有 `has_user_event`，Codex Mate 只会对 rollout 里确认有用户消息的会话设为 `1`。如果 SQLite 里有 `cwd`，Codex Mate 只会用 rollout 里的 `session_meta.cwd` 补上缺失的工作目录。写 rollout 后会恢复原文件修改时间，避免 Codex 把多条会话显示成同一个更新时间。
-
-自动同步不会改这些文件：
-
-```text
-~/.codex/session_index.jsonl
-~/.codex/.codex-global-state.json
-```
-
-如果 `config.toml` 里没有显式写 `model_provider`，Codex Mate 会按官方默认 provider `openai` 处理。
-
-查看状态：
-
-```bash
-python -m codex_mate history-status --json
-```
-
-手动轻量修复：
-
-```bash
-python -m codex_mate provider-sync --json
-```
-
-手动完整修复：
-
-```bash
-python -m codex_mate history-sync --json
-```
-
-`provider-sync` 只处理 provider 可见性相关字段；`history-sync` 会进一步处理本机索引、时间和全局状态，并在修改前备份。只有轻量修复后仍看不到旧会话时，再使用完整修复。
-
-如果重新登录 ChatGPT 账号后侧边栏历史变空，可以这样处理：
-
-1. 退出 Codex。
-2. 运行 `python -m codex_mate history-sync --json`。
-3. 重新打开 Codex。
-
-同步前会自动备份到：
-
-```text
-~/.codex/codex_mate_history_backups
-```
-
-这项功能只处理本机已经存在的 Codex 历史文件，不会从云端账号或另一台电脑下载聊天记录。
-
-如果只想启动 Codex，不想同步历史：
-
-```bash
-python -m codex_mate launch --no-history-sync
-```
-
-## 透明接管
-
-透明接管是可选能力。它的作用是让你不必记住“必须从 Codex Mate 启动”。
-
-当系统里出现未增强的 Codex 进程时，watcher 会重新拉起带调试端口的 Codex，再完成注入。
-
-Windows 默认推荐使用 `Codex Mate.lnk`，不强依赖 watcher。macOS 默认会安装 LaunchAgent 来保持原有体验。
-
-命令行：
-
-```bash
-python -m codex_mate watch-install
-python -m codex_mate watch-disable
-python -m codex_mate watch-enable
-python -m codex_mate watch-remove
-```
-
-查看当前启动状态：
-
-```bash
-python -m codex_mate doctor --json
-```
-
-需要注意：透明接管可能会让原生 Codex 先闪一下，然后被关闭并重新打开。这是外部 launcher 方案的正常代价。
-
-## 诊断日志
-
-如果遇到闪退、删除按钮无反应、注入失败、历史记录异常等问题，可以导出诊断包发给维护者。
-
-Windows：
-
-1. 双击 `setup.bat`
-2. 选择 `4`，也就是 `Export diagnostic logs`
-
-macOS：
-
-1. 打开 `setup.command`
-2. 选择 `4`，也就是 `Export diagnostic logs`
-
-命令行：
-
-```bash
-python -m codex_mate logs
-```
-
-诊断包位置类似：
-
-```text
-~/.codex-mate/diagnostics/CodexMate-diagnostics-20260512-003000.zip
-%USERPROFILE%\.codex-mate\diagnostics\CodexMate-diagnostics-20260512-003000.zip
-```
-
-诊断包会包含 Codex Mate 的启动日志、watcher 日志、进程快照和必要配置摘要，并会自动脱敏常见 API Key、Bearer Token、`sk-...` 等敏感字段。
-
-## 常见问题
-
-### Codex Mate 菜单没有出现
-
-Windows 推荐从桌面 `Codex Mate.lnk` 打开。macOS 继续打开原生 Codex，Codex Mate 会通过 LaunchAgent 和 watcher 自动接管。
-
-也可以运行：
-
-```bash
-python -m codex_mate doctor --json
-```
-
-重点看 Codex 进程是否带有：
-
-```text
---remote-debugging-port=9229
-```
-
-### 移动端或 Remote 入口不见了
-
-移动端和 Remote 入口属于 Codex 原生功能。Codex Mate 不会删除这些入口；它只通过外部启动和注入增强模型菜单、会话删除、导出、移动和滚动恢复。
-
-如果更新或切换 provider 后这两个入口消失，先运行：
-
-```bash
-python -m codex_mate doctor --json
-```
-
-重点看输出里的 `mobile_remote`：
-
-```json
-{
-  "mobile_remote": {
-    "ready": true,
-    "auth_mode": "chatgpt",
-    "openai_api_key_present": false,
-    "model_provider": "openai",
-    "provider_requires_openai_auth": true,
-    "remote_feature_flags": {
-      "ready": true,
-      "missing": []
-    },
-    "provider_mode": {
-      "mode": "official",
-      "provider": "openai",
-      "model_router_enabled": true
-    },
-    "warnings": []
-  }
-}
-```
-
-一般需要同时满足：
-
-- `~/.codex/auth.json` 里 `auth_mode` 是 `chatgpt`
-- `OPENAI_API_KEY` 没有被写成实际 Key
-- 顶层 `model_provider` 保持为 `openai`
-- `~/.codex/config.toml` 的 `[features]` 里启用了原生 Remote 相关开关：`local_remote_dropdown = true`、`cloud_follow_up_local_remote_dropdown = true`、`remote_conversation_apply_diff = true`
-
-Codex Mate 正常启动时会自动补齐这些 Remote 开关，并在修改前备份 `config.toml` 到 `~/.codex/codex_mate_config_backups/`。如果 `warnings` 里出现 `auth_mode_is_not_chatgpt`、`openai_api_key_is_set`、`provider_requires_openai_auth_is_not_true` 或 `remote_feature_*_is_not_true`，说明当前 Codex 运行态还不满足原生移动端或 Remote 入口的显示条件。修复后需要重启 Codex，让新配置进入当前窗口。
-
-如果 `auth_mode` 不是 `chatgpt`，请直接在 Codex 中重新登录官方账号。Codex Mate 只读取登录状态用于诊断，不再提供登录模式切换，也不会改写 `auth.json`。
-
-### 双击安装脚本后提示找不到 Python
-
-你大概率下载的是源码包。
-
-没有 Python 的用户请下载：
-
-- Windows：`CodexMate-windows.zip`
-- macOS：`CodexMate-macos.zip`
-
-### 原生 Codex 打开后又自动关闭
-
-这是透明接管在工作。watcher 发现当前 Codex 没有以增强参数启动，就会关闭它并重新通过 Codex Mate 启动。
-
-Windows 如果不想要这种行为，可以打开 `setup.bat`，选择 `6` 关闭 watcher，然后固定从 `Codex Mate.lnk` 打开。
-
-### 切换账号后历史还是没显示
-
-先执行：
-
-```bash
-python -m codex_mate history-status --json
-```
-
-如果状态显示本地没有可同步的会话文件，说明当前机器上可能没有对应历史。历史同步只处理本机已有文件，不会从另一个账号或设备下载聊天记录。
-
-### Windows 更新后还是旧版本
-
-关闭 Codex，重新下载最新 `CodexMate-windows.zip`，解压到一个新目录，再运行 `setup.bat` 选择 `1` 安装。
-
-如果之前启用了 watcher，也可以先在 `setup.bat` 里选择 `6` 关闭 watcher，再重新安装。
-
-### Windows 卸载失败
-
-先重新安装一次当前版本，再卸载：
-
-```bash
+git clone https://github.com/xizixia/ResponseBridge.git
+cd ResponseBridge
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e ".[test]"
 python -m codex_mate setup
-python -m codex_mate remove
+python -m codex_mate doctor --json
 ```
 
-也可以用 `setup.bat` 里的 `Uninstall Codex Mate`。
+The `codex_mate` package and `~/.codex-mate` directory intentionally retain their historical internal names for upgrade compatibility.
 
-## 命令行速查
+## Configure third-party models
 
-这些命令适合排障、开发或源码安装用户。普通平台包用户也可以在安装目录里运行对应可执行文件完成同样操作。
+1. Open the **RB** panel and select **Connection**.
+2. Create a provider with an ID, display name, HTTPS Base URL, API key, and model list.
+3. Use model discovery if the provider exposes a compatible models endpoint, then save.
+4. Restart the desktop app only when the provider or model list changes. Base URL and API key edits apply to the next request without restarting the router.
+5. Select `provider/model` in the native model menu. Official models remain unprefixed.
 
-| 目标 | 命令 |
-| --- | --- |
-| 启动 Codex 并注入增强 | `python -m codex_mate launch` |
-| 安装本机入口 | `python -m codex_mate setup` |
-| 卸载入口 | `python -m codex_mate remove` |
-| 卸载并删除 Codex Mate 数据 | `python -m codex_mate remove --remove-data` |
-| 检查版本更新 | `python -m codex_mate check-update` |
-| 更新到最新 Release | `python -m codex_mate update` |
-| 查看诊断状态 | `python -m codex_mate doctor --json` |
-| 导出诊断日志 | `python -m codex_mate logs` |
-| 查看历史同步状态 | `python -m codex_mate history-status --json` |
-| 轻量修复历史可见性 | `python -m codex_mate provider-sync --json` |
-| 强制历史同步 | `python -m codex_mate history-sync --json` |
-| 启用原生菜单模型路由 | `python -m codex_mate model-router enable --json` |
-| 查看模型路由状态 | `python -m codex_mate model-router status --json` |
-| 刷新合并模型目录 | `python -m codex_mate model-router sync --json` |
-| 停用模型路由 | `python -m codex_mate model-router disable --json` |
-| 恢复路由启用前配置 | `python -m codex_mate model-router restore --json` |
-| 暂停注入并恢复官方直连 | `python -m codex_mate emergency-official --json` |
-| 启用透明接管 | `python -m codex_mate watch-install` |
-| 临时关闭透明接管 | `python -m codex_mate watch-disable` |
-| 重新启用透明接管 | `python -m codex_mate watch-enable` |
+Provider IDs may contain letters, digits, underscores, and hyphens. Existing IDs are immutable; create a new provider before deleting the old one if you need to rename it. Only Responses API-compatible providers are supported by the native model router.
 
-如果只想启动 Codex，不想在启动前同步历史，可以加：
-
-```bash
-python -m codex_mate launch --no-history-sync
-```
-
-如果只想启动 Codex，不想自动补齐原生移动端 / Remote feature flags，可以加：
-
-```bash
-python -m codex_mate launch --no-native-feature-sync
-```
-
-## 数据与备份位置
-
-Codex Mate 会尽量只写自己需要的最小状态，并在改 Codex 本机文件前创建备份。
-
-| 类型 | 位置 |
-| --- | --- |
-| Codex Mate 设置 | `~/.codex-mate/settings.json` |
-| 合并后的模型目录 | `~/.codex-mate/model-catalog.json` |
-| 模型路由状态 | `~/.codex-mate/model-router-state.json` |
-| macOS 紧急恢复脚本 | `~/Desktop/恢复 Codex 官方连接.command` |
-| 启动日志 | `~/.codex-mate/launcher.log` |
-| watcher 日志 | `~/.codex-mate/watcher.log` |
-| 诊断包 | `~/.codex-mate/diagnostics/` |
-| 删除撤销备份 | `~/.codex-mate/backups/` |
-| Codex 配置备份 | `~/.codex/codex_mate_config_backups/` |
-| 历史同步备份 | `~/.codex/codex_mate_history_backups/` |
-
-`~/.codex-mate/settings.json` 只保存 CM 面板的会话功能开关。第三方供应商及其 API Key 保存在 `~/.codex/config.toml` 的对应 provider 中。
-
-Codex Mate 会读取下列 Codex 本机文件。正常模型路由只更新 `config.toml` 和自己的目录文件；任务数据库与 rollout 仅在你显式运行历史修复命令时才会修改，`auth.json` 只读：
+## How routing works
 
 ```text
-~/.codex/config.toml
-~/.codex/auth.json
-~/.codex/sqlite/*.db
-~/.codex/sqlite/*.sqlite
-~/.codex/sqlite/*.sqlite3
-~/.codex/state_5.sqlite
-~/.codex/session_index.jsonl
-~/.codex/.codex-global-state.json
-~/.codex/sessions/**/rollout-*.jsonl
-~/.codex/archived_sessions/**/rollout-*.jsonl
+Codex desktop app
+        |
+        | openai_base_url = http://127.0.0.1:57321/v1
+        v
+Local Responses router
+        |-- native model name ------> official authenticated Responses path
+        `-- provider/model ---------> provider Base URL + provider API key
 ```
 
-诊断包会做常见敏感字段脱敏，但如果要公开发到社区，建议再自己快速扫一眼。
+When enabled, ResponseBridge:
 
-## 源码安装
+- backs up `~/.codex/config.toml`;
+- generates a merged local `model-catalog.json`;
+- writes top-level `openai_base_url` and `model_catalog_json`;
+- keeps top-level `model_provider = "openai"`;
+- leaves task databases and rollout history untouched;
+- reloads provider endpoint and key data for each request;
+- redacts API keys from the provider-management response and diagnostic bundle.
 
-源码安装适合开发者，或者已经有 Python 3.11+ 的用户。
+The local router binds to loopback. Do not expose port `57321` to a LAN or the internet.
+
+## Updates, diagnostics, and recovery
+
+Use **System → Software Update** in the RB panel to check releases from this repository. It does not treat the upstream Codex Mate repository as the update source.
+
+Useful commands:
+
+| Task | Command |
+| --- | --- |
+| Full diagnostics | `python -m codex_mate doctor --json` |
+| Export redacted logs | `python -m codex_mate logs` |
+| Router status | `python -m codex_mate model-router status --json` |
+| Rebuild model catalog | `python -m codex_mate model-router sync --json` |
+| Restore router backup | `python -m codex_mate model-router restore --json` |
+| History visibility status | `python -m codex_mate history-status --json` |
+| Pause injection | `python -m codex_mate watch-disable` |
+| Restore official routing | `python -m codex_mate emergency-official --json` |
+
+On macOS, double-click `~/Desktop/恢复 Codex 官方连接.command` if the local router becomes unavailable. The script warns before interrupting tasks, backs up `config.toml`, removes the local routing fields, pauses the watcher, and reopens the desktop app on official routing. It does not delete provider definitions, API keys, conversations, or the task database.
+
+Healthy macOS operation requires all three components: the watcher, CDP on `9229`, and the helper/router on `57321`. A visible process alone is not proof that injection is healthy; use `doctor --json`.
+
+## Data and backups
+
+| Path | Purpose |
+| --- | --- |
+| `~/.codex/config.toml` | Codex configuration and third-party provider definitions |
+| `~/.codex/codex_mate_config_backups/` | Configuration backups before router/recovery changes |
+| `~/.codex-mate/` | Internal runtime state, logs, generated catalog, and watcher state |
+| `~/.codex/codex_mate_history_backups/` | Backups made by explicit history-repair operations |
+| `~/Desktop/恢复 Codex 官方连接.command` | macOS emergency recovery entry point |
+
+ResponseBridge does not operate a cloud service. Requests are sent either to the official authenticated endpoint or to the provider you configured. Review each provider's privacy terms before sending sensitive material.
+
+## Known limitations
+
+- The project depends on external CDP injection and may require adaptation after a desktop app update.
+- Third-party providers differ in Responses API and streaming compatibility. A listed model is not proof that every tool or event type is supported.
+- The community binaries are not currently code-signed or notarized.
+- Fresh-machine acceptance testing for this renamed release is still in progress. Please report the OS version, app version, and redacted diagnostics with installation issues.
+
+## Reporting an issue
+
+Use [GitHub Issues](https://github.com/xizixia/ResponseBridge/issues/new/choose). Run `python -m codex_mate logs` first and attach only the redacted archive after checking it. Never post API keys, bearer tokens, account identifiers, or private conversation content.
+
+Security-sensitive reports should follow [SECURITY.md](SECURITY.md).
+
+## Development
 
 ```bash
-git clone https://github.com/serein431/Codex-Mate.git
-cd Codex-Mate
-python -m pip install -e .
-python -m codex_mate launch
+python -m pip install -e ".[test]"
+pytest -q
 ```
 
-不使用 Git 时，也可以下载源码 ZIP，解压后运行：
+Release assets are built by GitHub Actions from the tagged commit. Each archive has a separate SHA-256 checksum file.
 
-```bash
-python -m pip install -e .
-python -m codex_mate setup
-```
+## License, attribution, and naming
 
-## 开发
+ResponseBridge is distributed under the [MIT License](LICENSE). The original copyright and permission notice are preserved. See [ATTRIBUTION.md](ATTRIBUTION.md) for the derivative-work notice and naming rationale.
 
-安装测试依赖：
+MIT permits modification, renaming, redistribution, sublicensing, and sale, provided the copyright and permission notice remains in copies or substantial portions. MIT does not grant trademark rights. The new name and the explicit non-affiliation statement are intended to reduce confusion; they are not a legal opinion or a guarantee against all claims.
 
-```bash
-python -m pip install -e .[test]
-```
+## Acknowledgements
 
-运行测试：
-
-```bash
-python -m pytest -q
-```
-
-主要目录：
-
-```text
-codex_mate/
-  cli.py                 命令行入口
-  launcher.py            启动 Codex 并完成注入
-  cdp.py                 Chromium DevTools Protocol 通信
-  helper_server.py       本地 helper 服务
-  storage_adapter.py     本地 SQLite 删除与撤销
-  history_sync.py        本地历史 provider/model 同步
-  autostart.py           Windows/macOS watcher 自启注册
-  watcher.py             透明接管进程
-  inject/renderer-inject.js
-
-tests/
-```
-
-Codex Mate 是外部增强工具。Codex App 更新后，如果界面结构变化，可能需要同步调整注入脚本。
-
-## 友情链接
-
-- [LINUX DO](https://linux.do)
-
-## 致谢
-
-- [codex-history-sync-tool](https://github.com/GODGOD126/codex-history-sync-tool)：Codex 本地历史 provider/model 对齐和备份恢复思路。
+- [Codex Mate](https://github.com/serein431/Codex-Mate), the MIT-licensed upstream project.
+- [codex-history-sync-tool](https://github.com/GODGOD126/codex-history-sync-tool), acknowledged by the upstream project for related history-sync work.

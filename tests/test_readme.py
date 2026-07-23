@@ -1,197 +1,85 @@
 from pathlib import Path
 
 
-def test_readme_limits_discussion_group_qr_size():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert '<img src="docs/images/discussion-group-qr.png"' in text
-    assert 'width="260"' in text
-    assert '![Codex Mate 交流群二维码](docs/images/discussion-group-qr.jpg)' not in text
-    assert text.index("## 交流群") < text.index("## 主要功能")
-    assert text.index("## 推荐中转站") < text.index("## 主要功能")
-    assert '<img src="docs/images/ai-agent-group-qr.jpg"' in text
-    assert 'alt="AI Agent 交流群二维码"' in text
-    assert "docs/images/corvus-relay-group-qr.jpg" not in text
-    assert "[https://corvusapi.org/](https://corvusapi.org/)" in text
-    assert "[https://jmrai.net/dashboard/overview](https://jmrai.net/dashboard/overview)" in text
+def read_english() -> str:
+    return Path("README.md").read_text(encoding="utf-8")
 
 
-def test_readme_includes_codex_mate_icon_and_toc():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "# Codex Mate" in text
-    assert '<img src="docs/images/codex-mate.png"' in text
-    assert 'width="220"' in text
-    assert "## 目录" in text
-    assert "- [2.1 更新重点](#21-更新重点)" in text
-    assert "- [当前精简架构](#当前精简架构)" in text
-    assert "- [推荐使用路径](#推荐使用路径)" in text
-    assert "- [下载哪个包](#下载哪个包)" in text
-    assert "- [Codex 自助安装 Prompt](#codex-自助安装-prompt)" in text
-    assert "- [Windows 安装](#windows-安装)" in text
-    assert "- [Windows 打开](#windows-打开)" in text
-    assert "- [macOS 安装](#macos-安装)" in text
-    assert "- [macOS 打开](#macos-打开)" in text
-    assert "- [常见问题](#常见问题)" in text
-    assert "- [诊断日志](#诊断日志)" in text
-    assert "- [命令行速查](#命令行速查)" in text
-    assert "- [数据与备份位置](#数据与备份位置)" in text
+def read_chinese() -> str:
+    return Path("README.zh-CN.md").read_text(encoding="utf-8")
 
 
-    text = Path("README.md").read_text(encoding="utf-8")
+def test_readmes_offer_bidirectional_language_switching():
+    english = read_english()
+    chinese = read_chinese()
 
-    assert "## 友情链接" in text
-    assert "[LINUX DO](https://linux.do)" in text
-    assert "docs/images/linux-do.png" not in text
-
-
-def test_readme_describes_simplified_router_path_and_storage_locations():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "## 2.1 更新重点" in text
-    assert "轻量 provider 可见性修复" in text
-    assert "Codex Mate 不再额外注入右侧目录" in text
-    assert "## 当前精简架构" in text
-    assert "顶层 `model_provider` 始终是 `openai`" in text
-    assert "不会把第三方 API Key 写入 `auth.json`" in text
-    assert "不再强制解锁插件入口" in text
-    assert "## 推荐使用路径" in text
-    assert "在“第三方模型供应商”中填写" in text
-    assert "## 命令行速查" in text
-    assert "python -m codex_mate launch --no-native-feature-sync" in text
-    assert "## 数据与备份位置" in text
-    assert "~/.codex-mate/settings.json" in text
-    assert "~/.codex/codex_mate_auth_backups/" not in text
-    assert "~/.codex/sessions/**/rollout-*.jsonl" in text
+    assert "**English** | [简体中文](README.zh-CN.md)" in english
+    assert "[English](README.md) | **简体中文**" in chinese
+    assert english.startswith("# ResponseBridge")
+    assert chinese.startswith("# ResponseBridge")
 
 
-def test_readme_describes_transparent_takeover_mode():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "透明接管" in text
-    assert "LaunchAgent" in text
-    assert "Codex Mate.lnk" in text
-    assert "python -m codex_mate watch-disable" in text
-    assert "Windows 默认推荐使用 `Codex Mate.lnk`" in text
-    assert "macOS 继续打开原生 Codex" in text
-    assert "python -m codex_mate doctor --json" in text
+def test_readmes_explain_derivative_and_unofficial_status():
+    for text in (read_english(), read_chinese()):
+        assert "https://github.com/serein431/Codex-Mate" in text
+        assert "MIT" in text
+        assert "OpenAI" in text
+        assert "ATTRIBUTION.md" in text
 
 
-def test_readme_describes_history_sync_commands():
-    text = Path("README.md").read_text(encoding="utf-8")
+def test_readmes_recommend_safe_assistant_installation():
+    english = read_english()
+    chinese = read_chinese()
 
-    assert "## 历史同步" in text
-    assert "## 源码安装" in text
-    assert "python -m pip install -e ." in text
-    assert "历史同步" in text
-    assert "python -m codex_mate history-status --json" in text
-    assert "python -m codex_mate history-sync --json" in text
-    assert "codex_mate_history_backups" in text
-    assert "~/.codex/.codex-global-state.json" in text
-    assert "重新登录 ChatGPT 账号" in text
-    assert "侧边栏历史变空" in text
-
-
-def test_readme_describes_diagnostic_log_bundle():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "## 诊断日志" in text
-    assert "python -m codex_mate logs" in text
-    assert "CodexMate-diagnostics" in text
-    assert "会自动脱敏" in text
+    for text in (english, chinese):
+        assert "https://github.com/xizixia/ResponseBridge" in text
+        assert "ResponseBridge-macos.zip" in text
+        assert "ResponseBridge-windows.zip" in text
+        assert ".sha256" in text
+        assert "~/.codex/config.toml" in text
+        assert "auth.json" in text
+        assert "doctor" in text
+        assert "model-router status" in text
+        assert "api key" in text.lower()
+    assert "Do not quit or restart" in english
+    assert "必须先说明会中断什么，并等我明确同意" in chinese
 
 
-def test_readme_describes_mobile_remote_troubleshooting():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "### 移动端或 Remote 入口不见了" in text
-    assert '"mobile_remote"' in text
-    assert '"provider_mode"' in text
-    assert '"mode": "official"' in text
-    assert '"auth_mode": "chatgpt"' in text
-    assert '"remote_feature_flags"' in text
-    assert "provider-mode" not in text
-    assert "登录模式切换" in text
-    assert "local_remote_dropdown = true" in text
-    assert "remote_feature_*_is_not_true" in text
-    assert "auth_mode_is_not_chatgpt" in text
-    assert "provider_requires_openai_auth_is_not_true" in text
+def test_readmes_document_manual_and_source_installation():
+    for text in (read_english(), read_chinese()):
+        assert "setup.command" in text
+        assert "setup.bat" in text
+        assert "python -m pip install -e \".[test]\"" in text
+        assert "~/Applications/ResponseBridge" in text
+        assert "Python 3.11+" in text
 
 
-def test_readme_describes_one_click_install_script():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "## 下载哪个包" in text
-    assert "## Codex 自助安装 Prompt" in text
-    assert "## Windows 安装" in text
-    assert "## macOS 安装" in text
-    assert "CodexMate-windows.zip" in text
-    assert "CodexMate-macos.zip" in text
-    assert "不需要" in text
-    assert "CodexMate.zip" in text
-    assert "Code -> Download ZIP" in text
-    assert "setup.bat" in text
-    assert "setup.command" in text
-    assert "Python 3.11" in text
-    assert "如果电脑里没有 Python 和 pip" in text
-    assert "安装后不会再创建额外的 `Codex Mate.app` 快捷方式" in text
-    assert "重新安装或卸载时会自动清理这个旧入口" in text
-    assert "Spotlight 搜索 `Codex Mate`" not in text
+def test_readmes_document_router_safety_contract():
+    for text in (read_english(), read_chinese()):
+        assert 'model_provider = "openai"' in text
+        assert "openai_base_url" in text
+        assert "model_catalog_json" in text
+        assert "model-catalog.json" in text
+        assert "127.0.0.1:57321" in text
+        assert "provider/model" in text
+        assert "task" in text.lower() or "任务" in text
+        assert "hot" in text.lower() or "立即生效" in text
 
 
-def test_readme_includes_english_codex_install_prompt():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "You are helping me install Codex Mate for the local Codex desktop app." in text
-    assert "Download the latest release asset for this OS" in text
-    assert "Run the installer" in text
-    assert "mobile/remote readiness" in text
-    assert "verify that the Codex Mate menu appears" in text
-    assert "star the repository for me" in text
-    assert "If starring requires a login or confirmation, stop and ask me first." in text
+def test_readmes_document_recovery_and_diagnostics():
+    for text in (read_english(), read_chinese()):
+        assert "python -m codex_mate doctor --json" in text
+        assert "python -m codex_mate logs" in text
+        assert "python -m codex_mate emergency-official --json" in text
+        assert "恢复 Codex 官方连接.command" in text
+        assert "9229" in text
+        assert "57321" in text
 
 
-def test_readme_describes_in_app_update_controls():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "检查更新" in text
-    assert "一键更新" in text
-    assert "Codex Mate 面板" in text
-    assert "选择 `3`，也就是 `Update Codex Mate`" in text
-    assert "CodexMate-windows.zip" in text
-
-
-def test_readme_describes_export_provider_crud_and_scroll_restore():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "role-specific-plugins" not in text
-    assert "导出当前对话为 Markdown" in text
-    assert "移动会话到普通对话或其他项目" in text
-    assert "第三方模型供应商" in text
-    assert "新增、修改、删除" in text
-    assert "撤销上次修改" in text
-    assert "CC Switch" not in text
-    assert "~/.cc-switch" not in text
-    assert "## 功能说明" in text
-    assert "### Markdown 导出" in text
-    assert "读取本机 Codex sqlite 数据库" in text
-    assert "### 会话移动" in text
-    assert "侧边栏里已有的项目" in text
-    assert "### 滚动位置恢复" in text
-    assert "上次看到的位置" in text
-    assert "Codex 新版已经自带上下文目录" in text
-    assert "Codex Mate 不再额外注入右侧目录" in text
-    assert "### 对话节点预览" not in text
-    assert "右侧原点" not in text
-    assert "默认最多显示 30 条" not in text
-    assert "用户问题时间线" not in text
-    assert "对话时间线" not in text
-    assert "原生文件树入口" not in text
-    assert "256KB" not in text
-
-
-def test_readme_thanks_related_projects_at_end():
-    text = Path("README.md").read_text(encoding="utf-8")
-
-    assert "## 致谢" in text
-    assert "https://github.com/GODGOD126/codex-history-sync-tool" in text
+def test_readmes_do_not_promote_old_community_or_relay_links():
+    for text in (read_english(), read_chinese()):
+        assert "discussion-group-qr" not in text
+        assert "ai-agent-group-qr" not in text
+        assert "corvusapi.org" not in text
+        assert "jmrai.net" not in text
+        assert "star the repository for me" not in text.lower()

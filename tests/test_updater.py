@@ -78,7 +78,7 @@ def test_fetch_latest_release_uses_github_api(monkeypatch):
     assert release.version == "v1.1.1"
     assert requested[0][0] == updater.DEFAULT_RELEASE_API_URL
     assert requested[0][1]["timeout"] == 10
-    assert "Codex Mate" in requested[0][1]["headers"]["User-Agent"]
+    assert "ResponseBridge" in requested[0][1]["headers"]["User-Agent"]
 
 
 def test_fetch_latest_release_reports_rate_limit(monkeypatch):

@@ -1,6 +1,6 @@
-# Codex Mate Contributor Notes
+# ResponseBridge Contributor Notes
 
-This repository contains Codex Mate, a local companion launcher for the Codex App. It starts Codex with a debug port, runs a helper server, and injects UI enhancements without modifying the installed Codex App bundle.
+This repository contains ResponseBridge, an unofficial local companion and Responses router for the Codex desktop app. The code retains `codex_mate` internal identifiers for upgrade compatibility. It starts the app with a debug port, runs a helper server, and injects UI enhancements without modifying the installed app bundle.
 
 ## Project Layout
 
@@ -26,7 +26,7 @@ This repository contains Codex Mate, a local companion launcher for the Codex Ap
 ## Implementation Guidelines
 
 - Keep edits scoped. This project touches local Codex state, shortcuts, and startup flows, so small changes with focused tests are preferred.
-- Do not modify installed Codex App files. Codex Mate should continue to work through external launching, CDP injection, and helper APIs.
+- Do not modify installed desktop app files. ResponseBridge should continue to work through external launching, CDP injection, and helper APIs.
 - Preserve explicit user escape hatches. For example, `launch --no-history-sync` should remain available even when default launch behavior changes.
 - Prefer condition checks before state writes. Startup should avoid unnecessary database rewrites, session rewrites, and backup creation when history is already aligned.
 - Keep Windows and macOS behavior in sync where practical, but respect each platform's launcher and permission model.
@@ -49,11 +49,12 @@ Important expectations:
 - Bump both `codex_mate/__init__.py` and `pyproject.toml`.
 - Run `pytest -q` before publishing.
 - Commit the version bump and code changes together when they are part of the same release.
-- Push `main`, then create a GitHub release tag such as `v1.1.18`.
+- Push `main`, then create a GitHub release tag such as `v2.2.0`.
 - The `.github/workflows/release-assets.yml` workflow builds and uploads:
-  - `CodexMate.zip`
-  - `CodexMate-windows.zip`
-  - `CodexMate-macos.zip`
+  - `ResponseBridge.zip`
+  - `ResponseBridge-windows.zip`
+  - `ResponseBridge-macos.zip`
+  - matching `.sha256` files
 
 ## Git Hygiene
 

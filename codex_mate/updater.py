@@ -13,9 +13,9 @@ import requests
 from codex_mate import __version__
 from codex_mate import autostart
 
-DEFAULT_REPOSITORY = "serein431/Codex-Mate"
+DEFAULT_REPOSITORY = "xizixia/ResponseBridge"
 DEFAULT_RELEASE_API_URL = f"https://api.github.com/repos/{DEFAULT_REPOSITORY}/releases/latest"
-USER_AGENT = f"Codex Mate/{__version__}"
+USER_AGENT = f"ResponseBridge/{__version__}"
 PACKAGE_MODULE_FILE = Path(__file__).resolve()
 
 
@@ -73,7 +73,7 @@ def select_update_asset(assets: list[dict[str, Any]]) -> dict[str, str] | None:
             return {"name": str(asset["name"]), "browser_download_url": str(asset["browser_download_url"])}
     for asset in named_assets:
         name = str(asset["name"])
-        if name == "CodexMate.zip" or name.lower().startswith("codex_mate-") and name.lower().endswith((".zip", ".tar.gz", ".tgz")):
+        if name in {"ResponseBridge.zip", "CodexMate.zip"} or name.lower().startswith("codex_mate-") and name.lower().endswith((".zip", ".tar.gz", ".tgz")):
             return {"name": name, "browser_download_url": str(asset["browser_download_url"])}
     for asset in named_assets:
         name = str(asset["name"]).lower()

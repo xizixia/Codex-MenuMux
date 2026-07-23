@@ -1,6 +1,6 @@
-# Contributing to Codex Mate
+# Contributing to ResponseBridge
 
-Thanks for helping improve Codex Mate. This project is a local companion
+Thanks for helping improve ResponseBridge. This project is a local companion
 launcher and maintenance toolkit for the Codex desktop app, so changes should
 stay careful, reversible, and easy to diagnose.
 
@@ -23,7 +23,7 @@ pytest -q
 ## Contribution Guidelines
 
 - Keep changes scoped to one behavior or platform flow at a time.
-- Do not modify the installed Codex App bundle. Codex Mate should keep working
+- Do not modify the installed desktop app bundle. ResponseBridge should keep working
   through external launchers, Chrome DevTools Protocol injection, local helper
   APIs, and local configuration/state repair.
 - Preserve user escape hatches such as `launch --no-history-sync`.
@@ -36,7 +36,8 @@ pytest -q
 ## Pull Request Checklist
 
 - `pytest -q` passes locally.
-- New or changed user-facing behavior is documented in `README.md`.
+- New or changed user-facing behavior is documented in both `README.md` and
+  `README.zh-CN.md` when it affects installation or operation.
 - Changes that write local Codex state include a clear condition check and a
   backup or rollback path where appropriate.
 - Platform-specific changes mention the tested platform and any known gaps.

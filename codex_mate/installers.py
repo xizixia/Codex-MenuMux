@@ -36,7 +36,7 @@ def install_codex_mate(options: InstallOptions) -> None:
         autostart.uninstall_watcher_autostart()
         watcher.disable_watcher()
         return
-    raise RuntimeError(f"Unsupported platform for Codex Mate install: {sys.platform}")
+    raise RuntimeError(f"Unsupported platform for ResponseBridge install: {sys.platform}")
 
 
 def uninstall_codex_mate(options: InstallOptions) -> None:
@@ -53,7 +53,7 @@ def uninstall_codex_mate(options: InstallOptions) -> None:
         if options.remove_data:
             remove_owned_data()
         return
-    raise RuntimeError(f"Unsupported platform for Codex Mate uninstall: {sys.platform}")
+    raise RuntimeError(f"Unsupported platform for ResponseBridge uninstall: {sys.platform}")
 
 
 def remove_owned_data() -> None:

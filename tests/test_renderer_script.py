@@ -466,14 +466,14 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "codex-fast-mode-row" not in text
     assert "setAuthMethod(\"chatgpt\")" not in text
     assert "patchFastModeGateOnObject" not in text
-    assert "Codex Mate" in text
+    assert "ResponseBridge" in text
     assert "codexMateVersion = window.__CODEX_MATE_VERSION__ || \"dev\"" in text
     assert "1.1.7" not in text
-    assert "Codex Mate ${codexMateVersion}" in text
-    assert "提出问题" in text
-    assert "https://github.com/serein431/Codex-Mate/issues" in text
+    assert "ResponseBridge ${codexMateVersion}" in text
+    assert "反馈问题" in text
+    assert "https://github.com/xizixia/ResponseBridge/issues/new/choose" in text
     assert "window.open(issueUrl, \"_blank\")" in text
-    assert "Codex Mate 桥接超时，请重新打开 Codex 或从 Codex Mate 启动器重新接管。" in text
+    assert "ResponseBridge 桥接超时，请重新打开 Codex，或重新运行 ResponseBridge 安装程序。" in text
     assert "if (helperHttpFallbackAllowed()) window.__codexMateBridgeDisabledUntil = Date.now() + 10000" in text
     assert "官方登录态保护" not in text
     assert "保护官方登录" not in text
@@ -496,7 +496,7 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert 'if (path === "/model-router/provider/discover") return 30000;' in text
     assert "CC Switch" not in text
     assert ".cc-switch" not in text
-    assert "bridgeFailure = { status: \"failed\", message: error?.message || \"Codex Mate bridge timeout\" }" in text
+    assert "bridgeFailure = { status: \"failed\", message: error?.message || \"ResponseBridge bridge timeout\" }" in text
     assert "data-codex-mate-provider-mode" not in text
     assert "data-codex-mate-provider-field" not in text
     assert "data-codex-mate-auth-mode" not in text
@@ -510,8 +510,8 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "对话节点预览" not in text
     assert 'data-codex-mate-setting="conversationTimeline"' not in text
     assert "nativeMenuPlacement: true" in text
-    assert "关于 Codex Mate" in text
-    assert "https://github.com/serein431/Codex-Mate" in text
+    assert "关于 ResponseBridge" in text
+    assert "https://github.com/xizixia/ResponseBridge" in text
     assert "codexMateSettings" in text
     assert "pluginEntryUnlock" not in text
     assert "forcePluginInstall" not in text
@@ -531,7 +531,7 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "pointer-events: auto" in text
     assert "-webkit-app-region: no-drag" in text
     assert ".codex-mate-trigger" in text
-    assert "trigger.textContent = \"CM\"" in text
+    assert "trigger.textContent = \"RB\"" in text
     assert "data-codex-mate-compact" in text
     assert "app-header-tint" in text
     assert "ms-auto" in text
@@ -540,6 +540,7 @@ def test_renderer_script_does_not_include_fast_mode_patch():
     assert "nativeButtonClass" in text
     assert "removeDuplicateCodexMateMenus" in text
     assert "data-codex-mate-menu" in text
+    assert "label.startsWith(\"ResponseBridge\")" in text
     assert "label.startsWith(\"Codex Mate\")" in text
     assert "codexMateMenuVersion = \"27\"" in text
     assert "codexMateTriggerInstalled = \"27\"" in text

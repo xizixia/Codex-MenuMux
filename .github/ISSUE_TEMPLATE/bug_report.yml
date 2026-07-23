@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible ResponseBridge problem
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never post API keys, bearer tokens, account identifiers, or private conversation content. Run `python -m codex_mate logs` and inspect the redacted archive before attaching it.
+  - type: input
+    id: version
+    attributes:
+      label: ResponseBridge version
+      placeholder: v2.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Other / source install
+    validations:
+      required: true
+  - type: input
+    id: desktop_version
+    attributes:
+      label: Codex or ChatGPT desktop app version
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include the selected model and whether official routing still works, but do not include credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted diagnostics
+      description: Attach the inspected diagnostic ZIP or paste only non-sensitive doctor output.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I checked that this report and its attachments contain no API key, token, account identifier, or private conversation.
+          required: true
+        - label: I used the emergency recovery script or otherwise restored official routing if the local router was unavailable.
+          required: false

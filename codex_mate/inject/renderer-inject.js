@@ -1142,11 +1142,11 @@
 
   function bridgeErrorMessage(error, fallback) {
     const message = error?.message || String(error || "");
-    if (/Codex Mate bridge timeout|bridge timeout/i.test(message)) {
-      return "Codex Mate 桥接超时，请重新打开 Codex 或从 Codex Mate 启动器重新接管。";
+    if (/Codex Mate bridge timeout|ResponseBridge bridge timeout|bridge timeout/i.test(message)) {
+      return "ResponseBridge 桥接超时，请重新打开 Codex，或重新运行 ResponseBridge 安装程序。";
     }
     if (/bridge binding unavailable/i.test(message)) {
-      return "Codex Mate 桥接未连接，请重新打开 Codex 或从 Codex Mate 启动器重新接管。";
+      return "ResponseBridge 桥接未连接，请重新打开 Codex，或重新运行 ResponseBridge 安装程序。";
     }
     return message || fallback;
   }
@@ -1233,13 +1233,13 @@
     const overlay = document.createElement("div");
     overlay.className = "codex-mate-modal-overlay";
     overlay.innerHTML = `
-      <div class="codex-mate-modal-content" role="dialog" aria-modal="true" aria-label="Codex Mate">
+      <div class="codex-mate-modal-content" role="dialog" aria-modal="true" aria-label="ResponseBridge">
         <div class="codex-mate-modal-header">
-          <div class="codex-mate-modal-title"><span class="codex-mate-backend-indicator" data-codex-mate-backend-indicator="true" data-status="checking"></span>Codex Mate ${codexMateVersion}</div>
+          <div class="codex-mate-modal-title"><span class="codex-mate-backend-indicator" data-codex-mate-backend-indicator="true" data-status="checking"></span>ResponseBridge ${codexMateVersion}</div>
           <button type="button" class="codex-mate-modal-close" aria-label="关闭">×</button>
         </div>
         <div class="codex-mate-modal-body">
-          <div class="codex-mate-tabs" role="tablist" aria-label="Codex Mate 分区" data-active-tab="connect">
+          <div class="codex-mate-tabs" role="tablist" aria-label="ResponseBridge 分区" data-active-tab="connect">
             <button type="button" class="codex-mate-tab" data-codex-mate-tab="connect" data-active="true" aria-selected="true">连接设置</button>
             <button type="button" class="codex-mate-tab" data-codex-mate-tab="features" data-active="false" aria-selected="false">会话功能</button>
             <button type="button" class="codex-mate-tab" data-codex-mate-tab="system" data-active="false" aria-selected="false">系统工具</button>
@@ -1248,7 +1248,7 @@
             <div class="codex-mate-mode-row">
               <div class="codex-mate-mode-header">
                 <div class="codex-mate-mode-title">第三方模型供应商</div>
-                <div class="codex-mate-mode-description">直接在 Codex Mate 中新增、修改或删除；不依赖外部切换工具。</div>
+                <div class="codex-mate-mode-description">直接在 ResponseBridge 中新增、修改或删除；不依赖外部切换工具。</div>
               </div>
               <div class="codex-mate-router-provider-card">
                 <div class="codex-mate-router-provider-header">
@@ -1299,7 +1299,7 @@
             <button type="button" class="codex-mate-toggle" data-codex-mate-setting="threadScrollRestore"><span></span></button>
           </div>
           <div class="codex-mate-row">
-            <div><div class="codex-mate-row-title">原生菜单栏位置</div><div class="codex-mate-row-description">把 Codex Mate 菜单插入顶部原生菜单栏；默认关闭以避免页面重渲染冲突。</div></div>
+            <div><div class="codex-mate-row-title">原生菜单栏位置</div><div class="codex-mate-row-description">把 ResponseBridge 菜单插入顶部原生菜单栏；默认关闭以避免页面重渲染冲突。</div></div>
             <button type="button" class="codex-mate-toggle" data-codex-mate-setting="nativeMenuPlacement"><span></span></button>
           </div>
           </div>
@@ -1309,18 +1309,18 @@
             <button type="button" class="codex-mate-action-button" data-codex-mate-check-backend="true">刷新</button>
           </div>
           <div class="codex-mate-row">
-            <div><div class="codex-mate-row-title">检查更新</div><div class="codex-mate-row-description" data-codex-mate-update-status="true">点击检查更新。</div></div>
+            <div><div class="codex-mate-row-title">软件更新</div><div class="codex-mate-row-description" data-codex-mate-update-status="true">从本项目的 GitHub Releases 检查新版本。下载和安装前会再次提示，更新后可能需要重启桌面应用。</div></div>
             <div class="codex-mate-actions">
               <button type="button" class="codex-mate-action-button" data-codex-mate-check-update="true">检查更新</button>
               <button type="button" class="codex-mate-action-button" data-codex-mate-run-update="true" hidden>一键更新</button>
             </div>
           </div>
           <div class="codex-mate-row">
-            <div><div class="codex-mate-row-title">关于 Codex Mate</div><div class="codex-mate-about">Codex Mate 是通过外部 launcher 注入的增强菜单，不修改 Codex App 原始安装文件。<br>GitHub: <a href="https://github.com/serein431/Codex-Mate" target="_blank" rel="noreferrer">https://github.com/serein431/Codex-Mate</a></div></div>
+            <div><div class="codex-mate-row-title">关于 ResponseBridge</div><div class="codex-mate-about">ResponseBridge 是面向 Codex 桌面应用的非官方社区工具，通过外部启动器和本地 Responses 路由器工作，不修改应用程序包。项目基于 MIT 许可的 Codex Mate 修改，与 OpenAI 及原项目维护者均无隶属或背书关系。<br>GitHub: <a href="https://github.com/xizixia/ResponseBridge" target="_blank" rel="noreferrer">https://github.com/xizixia/ResponseBridge</a></div></div>
           </div>
           <div class="codex-mate-row">
-            <div><div class="codex-mate-row-title">提出问题</div><div class="codex-mate-row-description">打开 GitHub Issues 反馈问题或建议。</div></div>
-            <button type="button" class="codex-mate-issue-button" data-codex-mate-issue="true">提出问题</button>
+            <div><div class="codex-mate-row-title">反馈问题</div><div class="codex-mate-row-description">打开 ResponseBridge 的 GitHub Issues。提交前请先导出脱敏诊断包，并确认其中不含 API Key 或个人对话。</div></div>
+            <button type="button" class="codex-mate-issue-button" data-codex-mate-issue="true">打开 Issues</button>
           </div>
           </div>
         </div>
@@ -1333,7 +1333,7 @@
       }
       const issueButton = closestElement(event.target, "[data-codex-mate-issue]");
       if (issueButton) {
-        const issueUrl = "https://github.com/serein431/Codex-Mate/issues";
+        const issueUrl = "https://github.com/xizixia/ResponseBridge/issues/new/choose";
         window.open(issueUrl, "_blank");
         return;
       }
@@ -1446,7 +1446,7 @@
     });
     Array.from(document.querySelectorAll("button")).forEach((button) => {
       const label = (button.textContent || "").trim();
-      if (label.startsWith("Codex Mate") && !button.closest(`#${codexMateMenuId}`)) {
+      if ((label.startsWith("ResponseBridge") || label.startsWith("Codex Mate")) && !button.closest(`#${codexMateMenuId}`)) {
         button.remove();
       }
     });
@@ -1455,10 +1455,10 @@
   function configureCodexMateTrigger(menu, trigger, nativeButtonClass) {
     if (!trigger) return;
     trigger.className = "codex-mate-toolbar-button codex-mate-trigger";
-    trigger.textContent = "CM";
+    trigger.textContent = "RB";
     trigger.dataset.codexMateCompact = "true";
-    trigger.setAttribute("aria-label", `Codex Mate ${codexMateVersion}`);
-    trigger.setAttribute("title", `Codex Mate ${codexMateVersion}`);
+    trigger.setAttribute("aria-label", `ResponseBridge ${codexMateVersion}`);
+    trigger.setAttribute("title", `ResponseBridge ${codexMateVersion}`);
     if (trigger.dataset.codexMateTriggerInstalled === codexMateTriggerInstalled) return;
     trigger.dataset.codexMateTriggerInstalled = codexMateTriggerInstalled;
     ["pointerdown", "mousedown", "mouseup", "touchstart"].forEach((eventName) => {
@@ -1569,7 +1569,7 @@
     });
     const trigger = document.createElement("button");
     trigger.type = "button";
-    trigger.textContent = "CM";
+    trigger.textContent = "RB";
     const nativeButtonClass = insertionPoint?.nativeButtonClass || "codex-mate-trigger";
     configureCodexMateTrigger(menu, trigger, nativeButtonClass);
     menu.appendChild(trigger);
@@ -1733,7 +1733,7 @@
       }
       return result;
     } catch (_) {
-      return { status: "failed", message: path === "/backend/status" ? "未连接" : "Codex Mate 后端未连接，请重启启动器" };
+      return { status: "failed", message: path === "/backend/status" ? "未连接" : "ResponseBridge 后端未连接，请重新打开 Codex" };
     }
   }
 
@@ -1755,13 +1755,13 @@
     }
     let bridgeFailure = null;
     try {
-      const result = await withTimeout(window.__codexMateBridge(path, payload), bridgeFallbackTimeoutMs(path), "Codex Mate bridge timeout");
+      const result = await withTimeout(window.__codexMateBridge(path, payload), bridgeFallbackTimeoutMs(path), "ResponseBridge bridge timeout");
       if (result?.status !== "failed" || !/Unknown bridge path|bridge timeout|bridge binding unavailable|后端未连接/i.test(String(result?.message || ""))) {
         return result;
       }
       bridgeFailure = result;
     } catch (error) {
-      bridgeFailure = { status: "failed", message: error?.message || "Codex Mate bridge timeout" };
+      bridgeFailure = { status: "failed", message: error?.message || "ResponseBridge bridge timeout" };
       if (helperHttpFallbackAllowed()) window.__codexMateBridgeDisabledUntil = Date.now() + 10000;
       // Fall through to the HTTP helper when the in-page bridge is stale or wedged.
     }
@@ -1770,7 +1770,7 @@
     if (
       bridgeFailure
       && httpResult?.status === "failed"
-      && /Codex Mate 后端未连接|未连接/i.test(String(httpResult?.message || ""))
+      && /Codex Mate 后端未连接|ResponseBridge 后端未连接|未连接/i.test(String(httpResult?.message || ""))
     ) {
       return bridgeFailure;
     }

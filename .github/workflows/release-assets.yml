@@ -17,19 +17,31 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
 
-      - name: Create source package
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Create source and Python packages
         run: |
           git archive \
             --format=zip \
-            --output=CodexMate.zip \
-            --prefix=CodexMate/ \
+            --output=ResponseBridge.zip \
+            --prefix=ResponseBridge/ \
             HEAD
+          python -m pip wheel --no-deps --wheel-dir dist .
+          sha256sum ResponseBridge.zip > ResponseBridge.zip.sha256
+          sha256sum dist/*.whl > codex-mate-wheel.sha256
 
-      - name: Upload CodexMate.zip to release
+      - name: Upload source package
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: CodexMate.zip
+          files: |
+            ResponseBridge.zip
+            ResponseBridge.zip.sha256
+            dist/*.whl
+            codex-mate-wheel.sha256
 
   upload-standalone-assets:
     runs-on: ${{ matrix.os }}
@@ -38,10 +50,10 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            asset_name: CodexMate-windows.zip
+            asset_name: ResponseBridge-windows.zip
             binary_name: CodexMate.exe
           - os: macos-latest
-            asset_name: CodexMate-macos.zip
+            asset_name: ResponseBridge-macos.zip
             binary_name: CodexMate
 
     steps:
@@ -68,24 +80,30 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package/CodexMate | Out-Null
-          Copy-Item dist/CodexMate.exe package/CodexMate/CodexMate.exe
-          Copy-Item setup.bat package/CodexMate/setup.bat
-          Copy-Item README.md package/CodexMate/README.md
-          Compress-Archive -Path package/CodexMate -DestinationPath ${{ matrix.asset_name }} -Force
+          New-Item -ItemType Directory -Force -Path package/ResponseBridge | Out-Null
+          Copy-Item dist/CodexMate.exe package/ResponseBridge/CodexMate.exe
+          Copy-Item setup.bat package/ResponseBridge/setup.bat
+          Copy-Item README.md package/ResponseBridge/README.md
+          Copy-Item README.zh-CN.md package/ResponseBridge/README.zh-CN.md
+          Compress-Archive -Path package/ResponseBridge -DestinationPath ${{ matrix.asset_name }} -Force
+          (Get-FileHash ${{ matrix.asset_name }} -Algorithm SHA256).Hash.ToLower() + "  ${{ matrix.asset_name }}" | Set-Content -Encoding ascii "${{ matrix.asset_name }}.sha256"
 
       - name: Package macOS installer
         if: runner.os == 'macOS'
         run: |
-          mkdir -p package/CodexMate
-          cp dist/CodexMate package/CodexMate/CodexMate
-          cp setup.command package/CodexMate/setup.command
-          cp README.md package/CodexMate/README.md
-          chmod +x package/CodexMate/CodexMate package/CodexMate/setup.command
-          ditto -c -k --sequesterRsrc --keepParent package/CodexMate ${{ matrix.asset_name }}
+          mkdir -p package/ResponseBridge
+          cp dist/CodexMate package/ResponseBridge/CodexMate
+          cp setup.command package/ResponseBridge/setup.command
+          cp README.md package/ResponseBridge/README.md
+          cp README.zh-CN.md package/ResponseBridge/README.zh-CN.md
+          chmod +x package/ResponseBridge/CodexMate package/ResponseBridge/setup.command
+          ditto -c -k --sequesterRsrc --keepParent package/ResponseBridge ${{ matrix.asset_name }}
+          shasum -a 256 ${{ matrix.asset_name }} > "${{ matrix.asset_name }}.sha256"
 
       - name: Upload standalone asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: ${{ matrix.asset_name }}
+          files: |
+            ${{ matrix.asset_name }}
+            ${{ matrix.asset_name }}.sha256
