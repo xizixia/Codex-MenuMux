@@ -42,15 +42,18 @@ def test_install_dispatches_to_windows(monkeypatch):
 def test_uninstall_dispatches_to_macos(monkeypatch):
     calls = []
     autostart_calls = []
+    data_cleanup_calls = []
     monkeypatch.setattr(installers.sys, "platform", "darwin")
     monkeypatch.setattr(installers, "uninstall_macos_app", lambda options: calls.append(options))
     monkeypatch.setattr(installers.autostart, "uninstall_watcher_autostart", lambda: autostart_calls.append("remove"))
+    monkeypatch.setattr(installers, "remove_owned_data", lambda: data_cleanup_calls.append("remove"))
 
     options = InstallOptions(remove_data=True)
     installers.uninstall_codex_mate(options)
 
     assert calls == [options]
     assert autostart_calls == ["remove"]
+    assert data_cleanup_calls == ["remove"]
 
 
 def test_uninstall_dispatches_to_windows(monkeypatch):
