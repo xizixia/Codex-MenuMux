@@ -38,3 +38,24 @@ def test_rollout_dirs_include_sessions_and_archived_sessions(tmp_path):
     archived.mkdir()
 
     assert codex_storage.rollout_dirs(home) == [sessions, archived]
+
+
+def test_has_table_closes_probe_connection(monkeypatch, tmp_path):
+    class Cursor:
+        def fetchone(self):
+            return (1,)
+
+    class Connection:
+        closed = False
+
+        def execute(self, _query, _params):
+            return Cursor()
+
+        def close(self):
+            self.closed = True
+
+    connection = Connection()
+    monkeypatch.setattr(codex_storage.sqlite3, "connect", lambda *_args, **_kwargs: connection)
+
+    assert codex_storage.has_table(tmp_path / "state_5.sqlite", "threads") is True
+    assert connection.closed is True

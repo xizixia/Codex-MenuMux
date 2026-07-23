@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -42,7 +43,7 @@ def read_thread_rollout(db_path: Path | None, session: SessionRef) -> RolloutRea
     last_error = ""
     for candidate in rollout_db_candidates(db_path):
         try:
-            with sqlite3.connect(candidate) as db:
+            with closing(sqlite3.connect(candidate)) as db:
                 db.row_factory = sqlite3.Row
                 if not _supports_codex_threads(db):
                     unsupported_schema = True
@@ -73,7 +74,7 @@ def rollout_db_candidates(db_path: Path) -> list[Path]:
 def any_supports_codex_threads(paths: list[Path]) -> bool:
     for path in paths:
         try:
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db:
                 if _supports_codex_threads(db):
                     return True
         except sqlite3.Error:

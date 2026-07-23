@@ -4,6 +4,7 @@ import base64
 import json
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -19,14 +20,14 @@ class SQLiteStorageAdapter:
         self.backup_store = backup_store
 
     def supports_schema(self) -> bool:
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db:
             return self._schema_kind(db) is not None
 
     def delete_local(self, session: SessionRef) -> DeleteResult:
         if not self.db_path.exists():
             return DeleteResult(DeleteStatus.FAILED, session.session_id, f"Database not found: {self.db_path}")
 
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db:
             db.row_factory = sqlite3.Row
             schema_kind = self._schema_kind(db)
             if schema_kind is None:
@@ -40,7 +41,7 @@ class SQLiteStorageAdapter:
     def undo(self, token: str) -> DeleteResult:
         backup = self.backup_store.read_backup(token)
         session_id = backup["session_id"]
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db:
             for table, rows in backup["tables"].items():
                 if table.startswith("__"):
                     continue
@@ -56,7 +57,7 @@ class SQLiteStorageAdapter:
     def find_archived_thread_by_title(self, title: str) -> SessionRef | None:
         if not self.db_path.exists():
             return None
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db:
             db.row_factory = sqlite3.Row
             if self._schema_kind(db) != "codex_threads" or not self._has_columns(db, "threads", {"archived"}):
                 return None
@@ -83,7 +84,7 @@ class SQLiteStorageAdapter:
         if not self.db_path.exists():
             return {"status": "failed", "session_id": session.session_id, "message": f"Database not found: {self.db_path}"}
         try:
-            with sqlite3.connect(self.db_path) as db:
+            with closing(sqlite3.connect(self.db_path)) as db:
                 db.row_factory = sqlite3.Row
                 if self._schema_kind(db) != "codex_threads":
                     return {"status": "failed", "session_id": session.session_id, "message": "Unsupported local storage schema"}
@@ -110,7 +111,7 @@ class SQLiteStorageAdapter:
         if not thread_ids:
             return {"status": "ok", "sort_keys": []}
         try:
-            with sqlite3.connect(self.db_path) as db:
+            with closing(sqlite3.connect(self.db_path)) as db:
                 db.row_factory = sqlite3.Row
                 if self._schema_kind(db) != "codex_threads":
                     return {"status": "failed", "message": "Unsupported local storage schema", "sort_keys": []}
@@ -234,7 +235,7 @@ class SQLiteStorageAdapter:
         if not self.db_path.exists():
             return {"status": "failed", "session_id": session.session_id, "message": f"Database not found: {self.db_path}"}
         try:
-            with sqlite3.connect(self.db_path) as db:
+            with closing(sqlite3.connect(self.db_path)) as db:
                 db.row_factory = sqlite3.Row
                 if self._schema_kind(db) != "codex_threads" or not self._has_columns(db, "threads", {"cwd", "rollout_path"}):
                     return {"status": "failed", "session_id": session.session_id, "message": "Unsupported local storage schema"}
@@ -511,7 +512,7 @@ class SQLiteStorageAdapter:
         if not cwd or not self._has_table_in_pathless_connection("threads"):
             return False
         try:
-            with sqlite3.connect(self.db_path) as db:
+            with closing(sqlite3.connect(self.db_path)) as db:
                 db.row_factory = sqlite3.Row
                 if not self._has_table(db, "threads") or not self._has_columns(db, "threads", {"cwd"}):
                     return False
@@ -526,7 +527,7 @@ class SQLiteStorageAdapter:
         if not self.db_path.exists():
             return False
         try:
-            with sqlite3.connect(self.db_path) as db:
+            with closing(sqlite3.connect(self.db_path)) as db:
                 return self._has_table(db, table)
         except sqlite3.Error:
             return False
