@@ -1,4 +1,5 @@
 import json
+import http.client
 import threading
 from urllib.error import HTTPError
 import urllib.request
@@ -330,3 +331,28 @@ def test_helper_server_allows_private_network_preflight():
         thread.join(timeout=3)
 
     assert private_network == "true"
+
+
+def test_helper_server_uses_http_11_and_rejects_websocket_with_fallback_status():
+    service = FakeDeleteService()
+    server = HelperServer("127.0.0.1", 0, service, model_router=object())
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    connection = http.client.HTTPConnection("127.0.0.1", server.port, timeout=3)
+    try:
+        connection.request(
+            "GET",
+            "/v1/responses",
+            headers={"Connection": "Upgrade", "Upgrade": "websocket"},
+        )
+        response = connection.getresponse()
+        body = json.loads(response.read().decode("utf-8"))
+    finally:
+        connection.close()
+        server.shutdown()
+        thread.join(timeout=3)
+
+    assert response.version == 11
+    assert response.status == 426
+    assert response.getheader("Connection") == "close"
+    assert "retry with HTTP/SSE" in body["error"]["message"]

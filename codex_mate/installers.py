@@ -7,7 +7,12 @@ from pathlib import Path
 
 from codex_mate import autostart
 from codex_mate import watcher
-from codex_mate.macos_installer import remove_macos_app_shortcut, uninstall_macos_app
+from codex_mate.macos_installer import (
+    install_emergency_recovery_script,
+    remove_emergency_recovery_script,
+    remove_macos_app_shortcut,
+    uninstall_macos_app,
+)
 from codex_mate.windows_installer import install_windows_shortcuts, uninstall_windows_shortcuts
 
 
@@ -21,8 +26,10 @@ class InstallOptions:
 def install_codex_mate(options: InstallOptions) -> None:
     if sys.platform == "darwin":
         remove_macos_app_shortcut(options)
+        recovery_script = install_emergency_recovery_script()
         watcher.enable_watcher()
         autostart.install_watcher_autostart(debug_port=9229)
+        print(f"紧急恢复脚本已安装：{recovery_script}")
         return
     if sys.platform == "win32":
         install_windows_shortcuts(options)
@@ -36,6 +43,7 @@ def uninstall_codex_mate(options: InstallOptions) -> None:
     if sys.platform == "darwin":
         autostart.uninstall_watcher_autostart()
         uninstall_macos_app(options)
+        remove_emergency_recovery_script()
         if options.remove_data:
             remove_owned_data()
         return

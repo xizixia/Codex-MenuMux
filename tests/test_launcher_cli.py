@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import json
 import plistlib
 import pytest
 
@@ -1110,6 +1111,27 @@ def test_cli_watch_remove_disables_watcher_after_autostart_removal(monkeypatch):
 
     assert exit_code == 0
     assert events == ["remove", "disable"]
+
+
+def test_cli_emergency_official_pauses_injection_and_restores_config(monkeypatch, capsys):
+    events = []
+    monkeypatch.setattr(cli.sys, "platform", "darwin")
+    monkeypatch.setattr(cli.watcher, "disable_watcher", lambda: events.append("disable"))
+    monkeypatch.setattr(cli.autostart, "pause_macos_watcher_autostart", lambda: events.append("pause"))
+    monkeypatch.setattr(
+        cli.model_router,
+        "emergency_official",
+        lambda codex_home, codex_mate_home=None: {
+            "status": "updated",
+            "restart_required": True,
+        },
+    )
+
+    exit_code = cli.main(["emergency-official", "--json"])
+
+    assert exit_code == 0
+    assert events == ["disable", "pause"]
+    assert json.loads(capsys.readouterr().out)["watcher_paused"] is True
 
 
 def test_cli_doctor_prints_json(monkeypatch, tmp_path, capsys):

@@ -256,6 +256,14 @@ def uninstall_macos_watcher_autostart() -> None:
     stop_macos_background_processes()
 
 
+def pause_macos_watcher_autostart() -> None:
+    """Unload the watcher without deleting its LaunchAgent definition."""
+    path = macos_launch_agent_path()
+    if path.exists():
+        subprocess.run(["launchctl", "unload", str(path)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    stop_macos_background_processes()
+
+
 def stop_macos_background_processes() -> None:
     for module in WATCHER_MODULES:
         for command in ("watch", "launch"):

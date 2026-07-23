@@ -10,6 +10,7 @@ def test_install_dispatches_to_macos(monkeypatch):
     watcher_events = []
     monkeypatch.setattr(installers.sys, "platform", "darwin")
     monkeypatch.setattr(installers, "remove_macos_app_shortcut", lambda options: cleanup_calls.append(options))
+    monkeypatch.setattr(installers, "install_emergency_recovery_script", lambda: "/tmp/recover.command")
     monkeypatch.setattr(installers.autostart, "install_watcher_autostart", lambda debug_port: autostart_calls.append(debug_port))
     monkeypatch.setattr(installers.watcher, "enable_watcher", lambda: watcher_events.append("enable"))
 
@@ -45,13 +46,14 @@ def test_uninstall_dispatches_to_macos(monkeypatch):
     data_cleanup_calls = []
     monkeypatch.setattr(installers.sys, "platform", "darwin")
     monkeypatch.setattr(installers, "uninstall_macos_app", lambda options: calls.append(options))
+    monkeypatch.setattr(installers, "remove_emergency_recovery_script", lambda: calls.append("remove-recovery"))
     monkeypatch.setattr(installers.autostart, "uninstall_watcher_autostart", lambda: autostart_calls.append("remove"))
     monkeypatch.setattr(installers, "remove_owned_data", lambda: data_cleanup_calls.append("remove"))
 
     options = InstallOptions(remove_data=True)
     installers.uninstall_codex_mate(options)
 
-    assert calls == [options]
+    assert calls == [options, "remove-recovery"]
     assert autostart_calls == ["remove"]
     assert data_cleanup_calls == ["remove"]
 

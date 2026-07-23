@@ -94,6 +94,11 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("watch-enable", help="Re-enable the watcher loop after it was disabled")
     subparsers.add_parser("watch-disable", help="Disable the watcher loop without removing the logon task")
 
+    emergency_parser = subparsers.add_parser("emergency-official", help="Pause injection and restore direct official Codex routing")
+    emergency_parser.add_argument("--codex-home", type=Path, default=None, help="Codex data directory; defaults to ~/.codex")
+    emergency_parser.add_argument("--codex-mate-home", type=Path, default=None, help="Codex Mate data directory; defaults to ~/.codex-mate")
+    emergency_parser.add_argument("--json", action="store_true", help="Emit JSON output")
+
     subparsers.add_parser("check-update", help="Check GitHub Releases for a newer Codex Mate version")
     subparsers.add_parser("update", help="Update Codex Mate from the latest GitHub Release")
 
@@ -438,6 +443,21 @@ def run_model_router(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_emergency_official(args: argparse.Namespace) -> int:
+    watcher.disable_watcher()
+    if sys.platform == "darwin":
+        autostart.pause_macos_watcher_autostart()
+    else:
+        watcher.stop_launcher_processes()
+    payload = model_router.emergency_official(
+        args.codex_home,
+        codex_mate_home=args.codex_mate_home,
+    )
+    payload["watcher_paused"] = True
+    print_payload(payload, args.json)
+    return 0
+
+
 def run_logs(args: argparse.Namespace) -> int:
     archive = diagnostics.collect_diagnostics(output_path=args.output)
     print(f"诊断日志已导出: {archive}")
@@ -477,6 +497,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "watch-disable":
         watcher.disable_watcher()
         return 0
+    if args.command == "emergency-official":
+        return run_emergency_official(args)
     if args.command == "check-update":
         return run_check_update()
     if args.command == "update":

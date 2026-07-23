@@ -6,6 +6,8 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
+import zstandard
+
 from codex_mate import cli, model_router, native_features, watcher
 from codex_mate.helper_server import HelperServer
 
@@ -324,6 +326,59 @@ def test_router_rewrites_only_namespaced_model_before_forwarding(tmp_path):
     native_posted = json.loads(session.post_calls[1][1]["data"])
     assert native_posted["model"] == "gpt-5.6-sol"
     assert session.post_calls[1][1]["headers"]["authorization"] == "Bearer chatgpt-token"
+
+
+def test_router_decodes_zstd_for_third_party_and_preserves_it_for_official(tmp_path):
+    codex_home = tmp_path / ".codex"
+    mate_home = tmp_path / ".codex-mate"
+    codex_home.mkdir()
+    mate_home.mkdir()
+    write_enabled_router_config(codex_home, mate_home)
+    session = FakeSession()
+    router = model_router.LocalResponsesRouter(codex_home, codex_mate_home=mate_home, session=session)
+
+    routed_payload = {"model": "Portal123/gpt-5.6-sol", "input": "compressed", "stream": True}
+    routed_body = zstandard.ZstdCompressor().compress(json.dumps(routed_payload).encode("utf-8"))
+    router.forward(
+        path="/v1/responses",
+        body=routed_body,
+        incoming_headers={"Content-Encoding": "zstd"},
+    )
+    posted = session.post_calls[0][1]
+    assert json.loads(posted["data"])["model"] == "gpt-5.6-sol"
+    assert "content-encoding" not in posted["headers"]
+
+    official_payload = {"model": "gpt-5.6-sol", "input": "official", "stream": True}
+    official_body = zstandard.ZstdCompressor().compress(json.dumps(official_payload).encode("utf-8"))
+    router.forward(
+        path="/v1/responses",
+        body=official_body,
+        incoming_headers={"Content-Encoding": "zstd", "Authorization": "Bearer chatgpt-token"},
+    )
+    official_posted = session.post_calls[1][1]
+    assert official_posted["data"] == official_body
+    assert official_posted["headers"]["content-encoding"] == "zstd"
+
+
+def test_emergency_official_backs_up_config_and_never_touches_task_history(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    task_db = codex_home / "state_5.sqlite"
+    task_db.write_bytes(b"task-db-sentinel")
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+    routed_text = (codex_home / "config.toml").read_text(encoding="utf-8")
+
+    payload = model_router.emergency_official(codex_home, codex_mate_home=mate_home)
+
+    config = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
+    assert config["model_provider"] == "openai"
+    assert config["model"] == "gpt-5.6-sol"
+    assert "openai_base_url" not in config
+    assert "model_catalog_json" not in config
+    assert config["model_providers"]["Portal123"]["experimental_bearer_token"] == "sk-portal"
+    assert Path(payload["config_backup_path"]).read_text(encoding="utf-8") == routed_text
+    assert payload["task_history_touched"] is False
+    assert task_db.read_bytes() == b"task-db-sentinel"
+    assert model_router.read_json(mate_home / "model-router-state.json")["enabled"] is False
 
 
 def test_helper_server_streams_router_response_and_exposes_models(tmp_path):

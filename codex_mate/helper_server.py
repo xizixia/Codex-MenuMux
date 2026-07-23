@@ -57,11 +57,20 @@ class HelperServer(ThreadingHTTPServer):
 
 class _Handler(BaseHTTPRequestHandler):
     server: HelperServer
+    protocol_version = "HTTP/1.1"
 
     def do_OPTIONS(self) -> None:
         self._send_json({"ok": True})
 
     def do_GET(self) -> None:
+        path = self.path.split("?", 1)[0].rstrip("/")
+        if (
+            self.server.model_router is not None
+            and path in {"/responses", "/v1/responses"}
+            and self.headers.get("Upgrade", "").strip().lower() == "websocket"
+        ):
+            self._send_websocket_fallback()
+            return
         if self.path == "/health":
             self._send_json({"ok": True})
             return
@@ -69,6 +78,16 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(self.server.model_router.models_payload())
             return
         self._send_json({"error": "not found"}, status=404)
+
+    def _send_websocket_fallback(self) -> None:
+        data = b'{"error":{"message":"WebSocket transport is unavailable; retry with HTTP/SSE."}}'
+        self.send_response(426)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Connection", "close")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        self.close_connection = True
 
     def do_POST(self) -> None:
         if self.server.model_router is not None and self.path.split("?", 1)[0].rstrip("/") in SUPPORTED_RESPONSE_PATHS:

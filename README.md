@@ -112,6 +112,7 @@ Codex Mate 不会修改 Codex App 安装包，也不会替换 `app.asar`。所�
 - [macOS 安装](#macos-安装)
 - [macOS 打开](#macos-打开)
 - [macOS 更新与卸载](#macos-更新与卸载)
+- [紧急恢复官方连接](#紧急恢复官方连接)
 - [使用效果](#使用效果)
 - [功能说明](#功能说明)
 - [本地模型路由](#本地模型路由)
@@ -252,6 +253,14 @@ Codex Mate.lnk
 ~/Library/LaunchAgents/dev.codexmate.watcher.plist
 ```
 
+安装器还会在桌面放置一个应急脚本：
+
+```text
+恢复 Codex 官方连接.command
+```
+
+平时不用打开它。只有在本地路由或注入异常、Codex 无法继续对话时，才双击运行。
+
 如果旧版本曾经留下 `/Applications/Codex Mate.app`，重新安装或卸载时会自动清理这个旧入口。
 
 ## macOS 打开
@@ -296,6 +305,19 @@ python -m codex_mate remove
 ```bash
 python -m codex_mate remove --remove-data
 ```
+
+## 紧急恢复官方连接
+
+如果 Codex Mate 更新或本地模型路由异常，导致 Codex 无法发送消息，可以双击桌面的 `恢复 Codex 官方连接.command`。确认后，它会依次执行以下操作：
+
+- 暂停透明接管和注入进程，避免 Codex 再次被自动接管。
+- 先备份 `~/.codex/config.toml`，再清除顶层本地路由地址和合并模型目录，切回内置 `openai` provider。
+- 保留第三方 provider 配置、API Key、历史对话和任务数据库。
+- 关闭当前 Codex，再从原生 ChatGPT/Codex 应用入口重新打开。
+
+这会中断当时仍在运行的任务，所以脚本执行前会再次要求确认。恢复脚本自带独立后备流程：即使 Codex Mate 的 Python 环境或可执行文件已经损坏，也能使用 macOS 自带工具完成配置备份和官方直连恢复。
+
+需要重新启用 Codex Mate 时，再运行安装程序即可。
 
 ## 使用效果
 
@@ -410,6 +432,7 @@ python -m codex_mate provider-mode pure-api \
 - 原生模型名不带 provider 前缀，继续使用 ChatGPT / Codex 官方 Responses 通道。
 - 第三方模型使用 `provider/model` 命名。转发前会去掉 provider 前缀，并使用该 provider 自己的 Base URL 和 API Key。
 - provider 配置会在每次请求时重新读取。修改地址或 API Key 后，不用重启路由器。
+- 新版 Codex 会先尝试 WebSocket；本地路由器会明确要求回落到 HTTP/SSE，并兼容官方通道使用的 Zstandard 请求压缩。
 
 首次启用会备份 `~/.codex/config.toml`，生成合并后的 `model-catalog.json`，并写入顶层 `openai_base_url` 和 `model_catalog_json`。`model_provider` 始终保持为 `openai`，不会新增 `[model_providers.openai]`，也不会改写任务数据库。原生模型和第三方模型出现在菜单后，可以直接热切换；只有首次加载新目录或刷新了目录内容时需要重启 Codex。
 
@@ -738,6 +761,7 @@ python -m codex_mate remove
 | 刷新合并模型目录 | `python -m codex_mate model-router sync --json` |
 | 停用模型路由 | `python -m codex_mate model-router disable --json` |
 | 恢复路由启用前配置 | `python -m codex_mate model-router restore --json` |
+| 暂停注入并恢复官方直连 | `python -m codex_mate emergency-official --json` |
 | 启用透明接管 | `python -m codex_mate watch-install` |
 | 临时关闭透明接管 | `python -m codex_mate watch-disable` |
 | 重新启用透明接管 | `python -m codex_mate watch-enable` |
@@ -763,6 +787,7 @@ Codex Mate 会尽量只写自己需要的最小状态，并在改 Codex 本机�
 | Codex Mate 设置 | `~/.codex-mate/settings.json` |
 | 合并后的模型目录 | `~/.codex-mate/model-catalog.json` |
 | 模型路由状态 | `~/.codex-mate/model-router-state.json` |
+| macOS 紧急恢复脚本 | `~/Desktop/恢复 Codex 官方连接.command` |
 | 启动日志 | `~/.codex-mate/launcher.log` |
 | watcher 日志 | `~/.codex-mate/watcher.log` |
 | 诊断包 | `~/.codex-mate/diagnostics/` |

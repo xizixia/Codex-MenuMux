@@ -14,6 +14,7 @@ from typing import Any, Mapping
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import requests
+import zstandard
 
 
 ROUTER_MARKER = "# Managed by Codex Mate model router"
@@ -26,6 +27,7 @@ RESERVED_PROVIDER_IDS = {"openai", "ollama", "lmstudio"}
 FORWARD_HEADERS = (
     "authorization",
     "chatgpt-account-id",
+    "content-encoding",
     "openai-beta",
     "originator",
     "session_id",
@@ -219,6 +221,16 @@ def restore_root_config(text: str, previous_root: Mapping[str, Any]) -> str:
             value = saved.get("value")
             if isinstance(value, str):
                 lines = _upsert_root_assignment(lines, key, _toml_string(value))
+    return "".join(lines)
+
+
+def set_official_root_config(text: str, *, model: str = "") -> str:
+    lines = [line for line in text.splitlines(keepends=True) if line.strip() != ROUTER_MARKER]
+    for key in MANAGED_ROOT_KEYS:
+        lines = _remove_root_assignment(lines, key)
+    lines = _upsert_root_assignment(lines, "model_provider", _toml_string("openai"))
+    if model:
+        lines = _upsert_root_assignment(lines, "model", _toml_string(model))
     return "".join(lines)
 
 
@@ -908,6 +920,76 @@ def restore_backup(
     }
 
 
+def emergency_official(
+    codex_home: str | Path | None = None,
+    *,
+    codex_mate_home: str | Path | None = None,
+) -> dict[str, Any]:
+    """Back up config.toml and remove every root-level router redirect.
+
+    This deliberately leaves provider tables, credentials, task databases, and
+    session files untouched. It is the fail-safe used by the clickable macOS
+    recovery script when Codex cannot reach the local router.
+    """
+    codex_root = codex_home_path(codex_home)
+    mate_root = codex_mate_home_path(codex_mate_home)
+    config_path = codex_root / "config.toml"
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    if not config_path.exists():
+        atomic_write_text(config_path, "")
+
+    original_text = config_path.read_text(encoding="utf-8")
+    original_config = read_toml(config_path)
+    state_path = state_path_for(mate_root)
+    state = read_json(state_path)
+    previous_root = state.get("previous_root")
+
+    preferred_model = ""
+    if isinstance(previous_root, dict):
+        previous_model = previous_root.get("model")
+        if isinstance(previous_model, dict) and previous_model.get("present") is True:
+            value = previous_model.get("value")
+            if isinstance(value, str) and "/" not in value:
+                preferred_model = value.strip()
+    if not preferred_model:
+        current_model = str(original_config.get("model") or "").strip()
+        routed = split_routed_model(current_model, original_config)
+        if routed is not None:
+            preferred_model = routed[1]
+        elif "/" not in current_model:
+            preferred_model = current_model
+    selected_model = _official_fallback_model(mate_root, preferred_model)
+    if "/" in selected_model:
+        selected_model = ""
+
+    backup_path = backup_config(config_path)
+    updated_text = set_official_root_config(original_text, model=selected_model)
+    try:
+        parsed = tomllib.loads(updated_text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ModelRouterError(f"生成的官方 Codex 配置无效：{exc}") from exc
+    if parsed.get("model_provider") != "openai":
+        raise ModelRouterError("无法将 Codex 切回官方 provider。")
+    if updated_text != original_text:
+        atomic_write_text(config_path, updated_text)
+
+    state["enabled"] = False
+    state["emergency_official_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    state["emergency_backup_path"] = str(backup_path)
+    atomic_write_json(state_path, state)
+    return {
+        "status": "updated" if updated_text != original_text else "skipped",
+        "enabled": False,
+        "config_path": str(config_path),
+        "config_backup_path": str(backup_path),
+        "model_provider": "openai",
+        "openai_base_url": "",
+        "selected_model": selected_model,
+        "task_history_touched": False,
+        "restart_required": True,
+    }
+
+
 def status(
     codex_home: str | Path | None = None,
     *,
@@ -1423,8 +1505,18 @@ class LocalResponsesRouter:
         suffix = SUPPORTED_RESPONSE_PATHS.get(urlsplit(path).path.rstrip("/"))
         if suffix is None:
             raise ModelRouterError("未找到 Responses 路由。", status=404)
+        incoming = {str(key).lower(): str(value) for key, value in incoming_headers.items()}
+        content_encoding = incoming.get("content-encoding", "").strip().lower()
         try:
-            payload = json.loads(body.decode("utf-8"))
+            if content_encoding in {"", "identity"}:
+                decoded_body = body
+            elif content_encoding == "zstd":
+                decoded_body = zstandard.ZstdDecompressor().decompress(body, max_output_size=64 * 1024 * 1024)
+            else:
+                raise ModelRouterError(f"暂不支持的 Responses 请求压缩格式：{content_encoding}。", status=415)
+            payload = json.loads(decoded_body.decode("utf-8"))
+        except zstandard.ZstdError as exc:
+            raise ModelRouterError("Responses 请求体的 Zstandard 压缩数据无效。") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ModelRouterError("Responses 请求体不是有效 JSON。") from exc
         if not isinstance(payload, dict) or not isinstance(payload.get("model"), str) or not payload["model"].strip():
