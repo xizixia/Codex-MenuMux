@@ -699,6 +699,8 @@ def build_merged_catalog(
             continue
         if str(raw_provider.get("wire_api") or "responses").strip().lower() not in {"", "responses"}:
             continue
+        if not str(raw_provider.get("base_url") or "").strip() or not _provider_api_key(raw_provider):
+            continue
         models = _explicit_provider_models(raw_provider)
         if routed_current and routed_current[0] == name:
             models.insert(0, routed_current[1])

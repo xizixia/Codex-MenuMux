@@ -121,6 +121,26 @@ def test_enable_encodes_slashes_in_previously_selected_third_party_model(tmp_pat
     assert model_router.split_routed_model(config["model"], config) == ("Portal123", "vendor/model-a")
 
 
+def test_catalog_excludes_provider_that_cannot_route_without_api_key(tmp_path):
+    codex_home, mate_home, _ = prepare_homes(tmp_path)
+    config_path = codex_home / "config.toml"
+    config_path.write_text(
+        config_path.read_text(encoding="utf-8").replace(
+            'experimental_bearer_token = "sk-qiuqiu"\n',
+            "",
+            1,
+        ),
+        encoding="utf-8",
+    )
+
+    model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
+
+    catalog = json.loads((mate_home / "model-catalog.json").read_text(encoding="utf-8"))
+    slugs = [item["slug"] for item in catalog["models"]]
+    assert "Portal123/gpt-5.6-sol" in slugs
+    assert all(not slug.startswith("qiuqiutoken/") for slug in slugs)
+
+
 def test_enable_is_idempotent_and_disable_restores_previous_root_values(tmp_path):
     codex_home, mate_home, _ = prepare_homes(tmp_path)
     first = model_router.enable(codex_home, codex_mate_home=mate_home, discover=False)
