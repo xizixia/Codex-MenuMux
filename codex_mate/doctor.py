@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from codex_mate import __version__, app_paths, native_features, runtime, watcher
+from codex_mate import __version__, app_paths, model_router, native_features, runtime, watcher
 
 
 def port_listening(port: int) -> bool:
@@ -128,4 +128,5 @@ def collect_status() -> dict[str, Any]:
             "resolved_dir": resolved.as_posix() if resolved else "",
         },
         "mobile_remote": collect_mobile_remote_status(),
+        "model_router": model_router.status(),
     }

@@ -26,6 +26,7 @@
   const sidebarTimeRepairRefreshIntervalMs = 60000;
   const sidebarTimeRepairDbRefreshIntervalMs = 30000;
   const codexMateVersion = window.__CODEX_MATE_VERSION__ || "dev";
+  const codexMateModelRouterEnabled = window.__CODEX_MATE_MODEL_ROUTER__ === true;
   const codexMateSettingsKey = "codexMateSettings";
   const codexMateMenuVersion = "27";
   const codexMateTriggerInstalled = "27";
@@ -40,7 +41,7 @@
   const codexThreadScrollUserIntentVersion = "1";
   const codexProjectMoveRuntimeId = `${Date.now()}-${Math.random()}`;
   const codexMateChromeGateVersion = "3";
-  const codexMatePluginListPatchVersion = "6";
+  const codexMatePluginListPatchVersion = "7";
   const codexMatePluginMarketplaceDefaultPatchVersion = "2";
   const codexMateCuratedMarketplaceNames = new Set(["openai-curated", "openai-curated-remote", "codex-mate-curated"]);
   const codexMateRoleSpecificMarketplaceNames = new Set(["role-specific-plugins", "codex-mate-role-specific-plugins"]);
@@ -2276,6 +2277,22 @@
     return normalized === "install-plugin" || normalized === "plugin/install" || normalized === "installPlugin";
   }
 
+  function isThreadListRequest(method, params) {
+    return pluginListRequestMethod(method, params) === "thread/list";
+  }
+
+  function patchThreadListRequestParams(method, params) {
+    if (!codexMateModelRouterEnabled || !isThreadListRequest(method, params)) return params;
+    if (method === "send-cli-request-for-host") {
+      const nestedParams = params?.params;
+      const nextNestedParams = nestedParams && typeof nestedParams === "object" && !Array.isArray(nestedParams)
+        ? { ...nestedParams, modelProviders: [] }
+        : { modelProviders: [] };
+      return { ...(params || {}), params: nextNestedParams };
+    }
+    return { ...(params || {}), modelProviders: [] };
+  }
+
   function rememberPluginRequest(method, params, patchedParams = null) {
     const summary = `${String(method || "")} ${String(pluginListRequestMethod(method, params) || "")} ${JSON.stringify(params || {}).slice(0, 700)}`;
     if (!/plugin|marketplace|market|list/i.test(summary)) return;
@@ -2611,7 +2628,10 @@
     client.sendRequest = async function codexMatePluginListPatchedSendRequest(method, params, options) {
       rememberPluginRequest(method, params);
       const requestMethod = pluginListRequestMethod(method, params);
-      if (!codexMateSettings().pluginEntryUnlock || (!isPluginListRequest(method, params) && !isPluginInstallRequest(method, params))) return await originalSendRequest(method, params, options);
+      const threadListParams = patchThreadListRequestParams(method, params);
+      if (!codexMateSettings().pluginEntryUnlock || (!isPluginListRequest(method, params) && !isPluginInstallRequest(method, params))) {
+        return await originalSendRequest(method, threadListParams, options);
+      }
       const restoredParams = restorePluginMarketplaceRequestParams(params, requestMethod);
       const patchedParams = isPluginListRequest(method, params)
         ? patchPluginListRequestParams(requestMethod, restoredParams)
@@ -2681,8 +2701,8 @@
   }
 
   function installPluginListMarketplacePatch() {
-    if (!codexMateSettings().pluginEntryUnlock) return;
-    installPluginListMessagePatch();
+    if (!codexMateSettings().pluginEntryUnlock && !codexMateModelRouterEnabled) return;
+    if (codexMateSettings().pluginEntryUnlock) installPluginListMessagePatch();
     if (window.__codexMatePluginListRequestPatch === codexMatePluginListPatchVersion) return;
     const patch = async () => {
       try {

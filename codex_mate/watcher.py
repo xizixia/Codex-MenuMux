@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from shutil import which
 
-from codex_mate import history_sync, runtime
+from codex_mate import history_sync, model_router, runtime
 from codex_mate.cdp import list_targets
 
 
@@ -365,6 +365,10 @@ def launcher_command_available() -> bool:
 
 
 def sync_history_for_watcher(context: str, *, log_skipped: bool = False) -> None:
+    if model_router.router_enabled():
+        if log_skipped:
+            log(f"history check {context} skipped: model router preserves task provider metadata")
+        return
     try:
         result = history_sync.sync_history_visibility_if_ready(history_sync.resolve_paths())
     except Exception as exc:

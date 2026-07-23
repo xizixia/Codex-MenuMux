@@ -4,6 +4,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol
 
+from codex_mate.model_router import LocalResponsesRouter, ModelRouterError, SUPPORTED_RESPONSE_PATHS
 from codex_mate.models import DeleteResult, DeleteStatus, SessionRef
 
 
@@ -28,13 +29,27 @@ class DeleteService(Protocol):
 
 
 class HelperServer(ThreadingHTTPServer):
-    def __init__(self, host: str, port: int, service: DeleteService):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        service: DeleteService,
+        model_router: LocalResponsesRouter | None = None,
+    ):
         self.service = service
+        self.model_router = model_router
         super().__init__((host, port), _Handler)
 
     @property
     def port(self) -> int:
         return int(self.server_address[1])
+
+    def server_close(self) -> None:
+        try:
+            if self.model_router is not None:
+                self.model_router.close()
+        finally:
+            super().server_close()
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -47,9 +62,15 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self._send_json({"ok": True})
             return
+        if self.server.model_router is not None and self.path.split("?", 1)[0].rstrip("/") in {"/models", "/v1/models"}:
+            self._send_json(self.server.model_router.models_payload())
+            return
         self._send_json({"error": "not found"}, status=404)
 
     def do_POST(self) -> None:
+        if self.server.model_router is not None and self.path.split("?", 1)[0].rstrip("/") in SUPPORTED_RESPONSE_PATHS:
+            self._proxy_model_response()
+            return
         try:
             payload = self._read_json()
             if self.path == "/delete":
@@ -142,3 +163,52 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def _proxy_model_response(self) -> None:
+        length = int(self.headers.get("Content-Length", "0"))
+        body = self.rfile.read(length) if length else b""
+        try:
+            upstream = self.server.model_router.forward(
+                path=self.path,
+                body=body,
+                incoming_headers={key: value for key, value in self.headers.items()},
+            )
+        except ModelRouterError as exc:
+            self._send_json(
+                {
+                    "error": {
+                        "message": str(exc),
+                        "type": "model_router_error",
+                    }
+                },
+                status=exc.status,
+            )
+            return
+        try:
+            self.send_response(upstream.status_code)
+            content_type = upstream.headers.get("Content-Type")
+            self.send_header("Content-Type", content_type or "application/octet-stream")
+            for name in (
+                "cache-control",
+                "openai-processing-ms",
+                "x-request-id",
+                "x-ratelimit-limit-requests",
+                "x-ratelimit-remaining-requests",
+                "x-ratelimit-reset-requests",
+            ):
+                value = upstream.headers.get(name)
+                if value:
+                    self.send_header(name, value)
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            for chunk in upstream.iter_content(chunk_size=8192):
+                if not chunk:
+                    continue
+                try:
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    break
+        finally:
+            upstream.close()

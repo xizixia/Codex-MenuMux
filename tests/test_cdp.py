@@ -120,10 +120,11 @@ def test_inject_file_prefixes_helper_and_package_version(monkeypatch, tmp_path):
     )
     monkeypatch.setattr(cdp, "evaluate_script", lambda websocket_url, script: evaluated.append((websocket_url, script)) or {"result": {}})
 
-    result = cdp.inject_file(9229, script_path, 57321)
+    result = cdp.inject_file(9229, script_path, 57321, model_router_enabled=True)
 
     assert result == {"result": {}}
     assert evaluated[0][0] == "ws://page"
     assert f"window.__CODEX_MATE_HELPER__ = \"http://127.0.0.1:57321\";" in evaluated[0][1]
     assert f"window.__CODEX_MATE_VERSION__ = {json.dumps(__version__)};" in evaluated[0][1]
+    assert "window.__CODEX_MATE_MODEL_ROUTER__ = true;" in evaluated[0][1]
     assert evaluated[0][1].endswith("window.__rendererLoaded = true;")

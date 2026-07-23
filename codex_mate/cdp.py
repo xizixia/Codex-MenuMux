@@ -104,7 +104,13 @@ def install_bridge(websocket_url: str, binding_name: str, handler: BridgeHandler
     return ws
 
 
-def inject_file(port: int, script_path: Path, helper_port: int, handler: BridgeHandler | None = None) -> websocket.WebSocket | dict[str, object]:
+def inject_file(
+    port: int,
+    script_path: Path,
+    helper_port: int,
+    handler: BridgeHandler | None = None,
+    model_router_enabled: bool = False,
+) -> websocket.WebSocket | dict[str, object]:
     targets = list_targets(port)
     target = pick_page_target(targets)
     websocket_url = str(target["webSocketDebuggerUrl"])
@@ -113,6 +119,7 @@ def inject_file(port: int, script_path: Path, helper_port: int, handler: BridgeH
     prefix = (
         f"window.__CODEX_MATE_HELPER__ = {json.dumps(f'http://127.0.0.1:{helper_port}')};\n"
         f"window.__CODEX_MATE_VERSION__ = {json.dumps(__version__)};\n"
+        f"window.__CODEX_MATE_MODEL_ROUTER__ = {json.dumps(bool(model_router_enabled))};\n"
     )
     result = evaluate_script(websocket_url, prefix + script)
     return bridge_socket or result

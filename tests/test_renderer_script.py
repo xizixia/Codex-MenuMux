@@ -118,7 +118,7 @@ def test_renderer_script_enables_plugin_entry_for_api_key_users():
 def test_renderer_script_patches_curated_plugin_marketplace_visibility():
     text = Path("codex_mate/inject/renderer-inject.js").read_text(encoding="utf-8")
     assert "codexMatePluginListPatchVersion" in text
-    assert 'codexMatePluginListPatchVersion = "6"' in text
+    assert 'codexMatePluginListPatchVersion = "7"' in text
     assert "__codexMatePluginListLoadedVersion" in text
     assert "__codexMatePluginListMessagePatch = null" in text
     assert "__codexMatePluginListRequestPatch = null" in text
@@ -198,6 +198,18 @@ def test_renderer_script_patches_curated_plugin_marketplace_visibility():
     scan_end = text.index("\n\n  function scanDeferred", scan_start)
     scan_code = text[scan_start:scan_end]
     assert "refreshPluginRuntimeUnlock()" in scan_code
+
+
+def test_renderer_script_keeps_all_history_providers_visible_in_model_router_mode():
+    text = Path("codex_mate/inject/renderer-inject.js").read_text(encoding="utf-8")
+    assert "window.__CODEX_MATE_MODEL_ROUTER__ === true" in text
+    assert "function isThreadListRequest" in text
+    assert 'pluginListRequestMethod(method, params) === "thread/list"' in text
+    assert "function patchThreadListRequestParams" in text
+    assert "{ ...nestedParams, modelProviders: [] }" in text
+    assert "{ ...(params || {}), modelProviders: [] }" in text
+    assert "originalSendRequest(method, threadListParams, options)" in text
+    assert "if (!codexMateSettings().pluginEntryUnlock && !codexMateModelRouterEnabled) return" in text
 
 
 def test_renderer_script_unblocks_connector_unavailable_plugin_install_buttons_without_full_body_text_scan():

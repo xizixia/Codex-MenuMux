@@ -683,6 +683,24 @@ def test_inject_with_retry_reports_friendly_cdp_failure(monkeypatch, tmp_path):
         launcher.inject_with_retry(9229, tmp_path / "inject.js", 57321, object(), attempts=2, delay=0)
 
 
+def test_inject_with_retry_passes_model_router_state_to_renderer(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(launcher, "inject_file", lambda *args: calls.append(args) or {"result": {}})
+
+    result = launcher.inject_with_retry(
+        9229,
+        tmp_path / "inject.js",
+        57321,
+        object(),
+        attempts=1,
+        delay=0,
+        model_router_enabled=True,
+    )
+
+    assert result == {"result": {}}
+    assert calls[0][4] is True
+
+
 def test_launch_and_inject_returns_windows_packaged_process_id(monkeypatch, tmp_path):
     monkeypatch.setattr(launcher, "resolve_codex_app_dir", lambda app_dir=None: tmp_path)
     monkeypatch.setattr(launcher, "prepare_windows_codex_relaunch", lambda debug_port: None)

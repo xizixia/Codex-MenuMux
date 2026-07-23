@@ -16,9 +16,10 @@ from codex_mate.backup_store import BackupStore
 from codex_mate.cdp import inject_file, list_targets
 from codex_mate.helper_server import HelperServer
 from codex_mate.markdown_export import MarkdownExportService
+from codex_mate.model_router import LocalResponsesRouter
 from codex_mate.models import DeleteResult, DeleteStatus, SessionRef
 from codex_mate.storage_adapter import SQLiteStorageAdapter
-from codex_mate import __version__, native_features, runtime, updater
+from codex_mate import __version__, model_router, native_features, runtime, updater
 
 
 class ApiFirstDeleteService:
@@ -499,8 +500,13 @@ def prepare_macos_codex_relaunch(debug_port: int, *, force_restart: bool = False
         )
 
 
-def start_helper(service, host: str = "127.0.0.1", port: int = 57321) -> HelperServer:
-    server = InjectedHelperServer(host, port, service)
+def start_helper(
+    service,
+    host: str = "127.0.0.1",
+    port: int = 57321,
+    responses_router: LocalResponsesRouter | None = None,
+) -> HelperServer:
+    server = InjectedHelperServer(host, port, service, model_router=responses_router)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server
@@ -523,11 +529,26 @@ def restart_running_codex_for_native_feature_change(debug_port: int) -> None:
         prepare_macos_codex_relaunch(debug_port, force_restart=True)
 
 
-def inject_with_retry(debug_port: int, script_path: Path, helper_port: int, service: ApiFirstDeleteService, attempts: int = 120, delay: float = 0.5) -> Any:
+def inject_with_retry(
+    debug_port: int,
+    script_path: Path,
+    helper_port: int,
+    service: ApiFirstDeleteService,
+    attempts: int = 120,
+    delay: float = 0.5,
+    *,
+    model_router_enabled: bool = False,
+) -> Any:
     last_error: Exception | None = None
     for _ in range(attempts):
         try:
-            return inject_file(debug_port, script_path, helper_port, lambda path, payload: handle_bridge_request(service, path, payload))
+            return inject_file(
+                debug_port,
+                script_path,
+                helper_port,
+                lambda path, payload: handle_bridge_request(service, path, payload),
+                model_router_enabled,
+            )
         except Exception as exc:
             last_error = exc
             time.sleep(delay)
@@ -576,14 +597,31 @@ def launch_and_inject(app_dir: Path | None, db_path: Path | None, backup_dir: Pa
             pass
     if any(native_feature_result_requires_restart(result) for result in native_feature_results) and cdp_port_ready(debug_port):
         restart_running_codex_for_native_feature_change(debug_port)
+    responses_router = LocalResponsesRouter()
+    if responses_router.is_enabled() and not model_router.catalog_path_for().is_file():
+        try:
+            model_router.sync_catalog(discover=False)
+        except Exception as exc:
+            try:
+                from codex_mate import watcher
+
+                watcher.log(f"model router catalog recovery skipped: {exc}")
+            except Exception:
+                pass
     service = ApiFirstDeleteService(UnavailableApiAdapter(), db_path, backup_dir)
-    server = start_helper(service, port=helper_port)
+    server = start_helper(service, port=helper_port, responses_router=responses_router)
     codex_proc = None
     try:
         if not cdp_port_ready(debug_port):
             codex_proc = launch_codex_app(resolved_app_dir, debug_port)
         script_path = Path(__file__).parent / "inject" / "renderer-inject.js"
-        server.bridge_socket = inject_with_retry(debug_port, script_path, server.port, service)
+        server.bridge_socket = inject_with_retry(
+            debug_port,
+            script_path,
+            server.port,
+            service,
+            model_router_enabled=responses_router.is_enabled(),
+        )
         return server, codex_proc
     except Exception as exc:
         shutdown_helper(server)

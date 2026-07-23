@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from codex_mate import cc_switch, history_sync
+from codex_mate import cc_switch, history_sync, model_router
 
 
 REMOTE_FEATURE_FLAGS = (
@@ -790,17 +790,24 @@ def login_preserving_provider_status(codex_home: str | Path | None = None) -> di
     auth = read_json_object(auth_path)
     config = read_config(config_path)
     provider_name = ""
+    routed_provider_name = ""
     provider: dict[str, Any] | None = None
     if config is not None:
         provider_name = str(config.get("model_provider") or "openai").strip() or "openai"
-        provider = provider_config(config, provider_name)
-    provider_requires_auth = provider.get("requires_openai_auth") is True if provider else provider_name == "openai"
+        routed = model_router.split_routed_model(str(config.get("model") or ""), config)
+        if model_router.router_enabled(codex_home) and routed is not None:
+            routed_provider_name = routed[0]
+            provider = provider_config(config, routed_provider_name)
+        else:
+            provider = provider_config(config, provider_name)
+    router_ready = model_router.router_enabled(codex_home)
+    provider_requires_auth = True if router_ready else (provider.get("requires_openai_auth") is True if provider else provider_name == "openai")
     provider_has_bearer = bool(first_non_empty_string(provider.get("experimental_bearer_token") if provider else None))
     provider_has_base_url = bool(first_non_empty_string(provider.get("base_url") if provider else None))
     auth_openai_key_present = bool(auth.get("OPENAI_API_KEY")) if auth else None
     chatgpt_login_token_present = chatgpt_auth_has_login_token(auth)
     ready = (
-        provider_name != "openai"
+        (provider_name != "openai" or (router_ready and bool(routed_provider_name)))
         and chatgpt_login_token_present
         and auth_openai_key_present is False
         and provider_requires_auth
@@ -812,6 +819,8 @@ def login_preserving_provider_status(codex_home: str | Path | None = None) -> di
         "config_path": str(config_path),
         "auth_path": str(auth_path),
         "provider": provider_name,
+        "routed_provider": routed_provider_name,
+        "model_router_enabled": router_ready,
         "chatgpt_login_token_present": chatgpt_login_token_present,
         "auth_openai_api_key_present": auth_openai_key_present,
         "provider_requires_openai_auth": provider_requires_auth,
@@ -830,9 +839,14 @@ def login_preserving_preparation_status(
     auth = read_json_object(auth_path)
     config = read_config(config_path)
     provider_name = ""
+    root_provider_name = ""
     provider: dict[str, Any] | None = None
     if config is not None:
-        provider_name = str(config.get("model_provider") or "openai").strip() or "openai"
+        root_provider_name = str(config.get("model_provider") or "openai").strip() or "openai"
+        provider_name = root_provider_name
+        routed = model_router.split_routed_model(str(config.get("model") or ""), config)
+        if model_router.router_enabled(codex_home) and routed is not None:
+            provider_name = routed[0]
         provider = provider_config(config, provider_name)
     saved_profile = saved_provider_profile_for(settings_home, provider_name)
     auth_api_key = first_non_empty_string(auth.get("OPENAI_API_KEY") if auth else None)
@@ -885,6 +899,8 @@ def login_preserving_preparation_status(
         "provider_config_ready": provider_config_ready,
         "needs_provider_write": needs_provider_write,
         "provider": provider_name,
+        "root_provider": root_provider_name,
+        "model_router_enabled": model_router.router_enabled(codex_home),
         "api_key_present": bool(api_key),
         "api_key_source": api_key_source,
         "base_url_present": bool(base_url),
@@ -903,19 +919,28 @@ def provider_mode_status(codex_home: str | Path | None = None) -> dict[str, obje
     auth = read_json_object(auth_path)
     config = read_config(config_path)
     provider_name = ""
+    routed_provider_name = ""
     provider: dict[str, Any] | None = None
+    router_ready = model_router.router_enabled(codex_home)
     if config is not None:
         provider_name = str(config.get("model_provider") or "openai").strip() or "openai"
-        provider = provider_config(config, provider_name)
+        routed = model_router.split_routed_model(str(config.get("model") or ""), config)
+        if router_ready and routed is not None:
+            routed_provider_name = routed[0]
+            provider = provider_config(config, routed_provider_name)
+        else:
+            provider = provider_config(config, provider_name)
 
     auth_openai_key_present = bool(auth.get("OPENAI_API_KEY")) if auth else None
     chatgpt_login_token_present = chatgpt_auth_has_login_token(auth)
-    provider_requires_auth = provider.get("requires_openai_auth") is True if provider else provider_name == "openai"
+    provider_requires_auth = True if router_ready else (provider.get("requires_openai_auth") is True if provider else provider_name == "openai")
     provider_has_bearer = bool(first_non_empty_string(provider.get("experimental_bearer_token") if provider else None))
     provider_has_base_url = bool(first_non_empty_string(provider.get("base_url") if provider else None))
 
     if auth_openai_key_present:
         mode = "pure-api"
+    elif router_ready and routed_provider_name and chatgpt_login_token_present and provider_has_bearer and provider_has_base_url:
+        mode = "mixed-api"
     elif provider_name not in ("", "openai") and chatgpt_login_token_present and provider_requires_auth and provider_has_bearer and provider_has_base_url:
         mode = "mixed-api"
     elif provider_name in ("", "openai") and chatgpt_login_token_present:
@@ -928,6 +953,8 @@ def provider_mode_status(codex_home: str | Path | None = None) -> dict[str, obje
         "config_path": str(config_path),
         "auth_path": str(auth_path),
         "provider": provider_name,
+        "routed_provider": routed_provider_name,
+        "model_router_enabled": router_ready,
         "chatgpt_login_token_present": chatgpt_login_token_present,
         "auth_openai_api_key_present": auth_openai_key_present,
         "provider_requires_openai_auth": provider_requires_auth,
@@ -1216,17 +1243,32 @@ def apply_provider_profile(
     settings_with_profile["provider_profile"] = normalized
     write_codex_mate_settings(settings_home, settings_with_profile)
 
-    action = apply_provider_mode(
-        codex_home,
-        mode=mode,
-        provider=normalized["provider"],
-        base_url=normalized["base_url"],
-        api_key=normalized["api_key"],
-        wire_api=normalized["wire_api"],
-        model=normalized["model"],
+    router_active = model_router.router_enabled(codex_home, codex_mate_home=settings_home) or (
+        settings_home is None and model_router.router_enabled(codex_home)
     )
+    if router_active:
+        action = model_router.apply_provider_profile(
+            codex_home,
+            codex_mate_home=settings_home,
+            mode=mode,
+            provider=normalized["provider"],
+            base_url=normalized["base_url"],
+            api_key=normalized["api_key"],
+            wire_api=normalized["wire_api"],
+            model=normalized["model"],
+        )
+    else:
+        action = apply_provider_mode(
+            codex_home,
+            mode=mode,
+            provider=normalized["provider"],
+            base_url=normalized["base_url"],
+            api_key=normalized["api_key"],
+            wire_api=normalized["wire_api"],
+            model=normalized["model"],
+        )
     action_failed = action.get("reason") == "chatgpt login token not found" or action.get("status") == "failed"
-    target_auth_mode = "forceInject" if mode == "pure-api" else "loginPreserving"
+    target_auth_mode = "loginPreserving" if router_active else ("forceInject" if mode == "pure-api" else "loginPreserving")
     if not action_failed:
         write_codex_mate_auth_enhancement_mode(settings_home, target_auth_mode)
 
@@ -1341,7 +1383,15 @@ def apply_cc_switch_provider(
         }
 
     try:
-        history_result = history_sync.sync_history_visibility_if_ready(history_sync.resolve_paths(codex_home))
+        if model_router.router_enabled(codex_home):
+            history_result = {
+                "status": "skipped",
+                "skipped": True,
+                "reason": "model router keeps task history provider metadata unchanged",
+                "visibility_only": True,
+            }
+        else:
+            history_result = history_sync.sync_history_visibility_if_ready(history_sync.resolve_paths(codex_home))
     except Exception as exc:
         history_result = {"status": "failed", "message": str(exc), "visibility_only": True}
 
@@ -1411,6 +1461,31 @@ def infer_provider_profile(codex_home: str | Path | None = None) -> dict[str, st
     auth_path = config_path.parent / "auth.json"
     config = read_config(config_path) or {}
     auth = read_json_object(auth_path) or {}
+    if model_router.router_enabled(codex_home):
+        selected_model = first_non_empty_string(config.get("model"))
+        routed = model_router.split_routed_model(selected_model, config)
+        if routed is None:
+            return {
+                "mode": "official",
+                "provider": "openai",
+                "base_url": "",
+                "api_key": "",
+                "model": selected_model,
+                "wire_api": "responses",
+            }
+        provider_name, upstream_model = routed
+        provider = provider_config(config, provider_name) or {}
+        return {
+            "mode": "mixed-api" if chatgpt_auth_has_login_token(auth) else "pure-api",
+            "provider": provider_name,
+            "base_url": first_non_empty_string(provider.get("base_url")),
+            "api_key": first_non_empty_string(
+                provider.get("experimental_bearer_token"),
+                provider.get("api_key"),
+            ),
+            "model": upstream_model,
+            "wire_api": first_non_empty_string(provider.get("wire_api")) or "responses",
+        }
     provider_status = provider_mode_status(codex_home)
     mode = str(provider_status.get("mode") or "")
     if mode not in PROVIDER_MODES:
@@ -1471,6 +1546,16 @@ def apply_provider_mode(
     mode = mode.strip().lower()
     if mode not in PROVIDER_MODES:
         raise ValueError(f"unsupported provider mode: {mode}")
+    if model_router.router_enabled(codex_home):
+        return model_router.apply_provider_profile(
+            codex_home,
+            mode=mode,
+            provider=provider,
+            base_url=base_url,
+            api_key=api_key,
+            wire_api=wire_api,
+            model=model,
+        )
     if mode == "official":
         return apply_official_provider_mode(codex_home)
     provider = provider.strip()

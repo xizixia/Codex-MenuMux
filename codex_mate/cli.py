@@ -18,6 +18,7 @@ from codex_mate import autostart
 from codex_mate import diagnostics
 from codex_mate import doctor
 from codex_mate import history_sync
+from codex_mate import model_router
 from codex_mate import native_features
 from codex_mate import updater
 from codex_mate import watcher
@@ -50,6 +51,14 @@ def add_provider_mode_profile_arguments(parser: argparse.ArgumentParser) -> None
     parser.add_argument("--api-key", required=True, help="API key for the provider")
     parser.add_argument("--model", default="", help="Optional model name to write into config.toml")
     parser.add_argument("--wire-api", default="responses", choices=["responses", "chat"], help="Codex provider wire API")
+
+
+def add_model_router_arguments(parser: argparse.ArgumentParser, *, discovery: bool = False) -> None:
+    parser.add_argument("--codex-home", type=Path, default=None, help="Codex data directory; defaults to ~/.codex")
+    parser.add_argument("--codex-mate-home", type=Path, default=None, help="Codex Mate data directory; defaults to ~/.codex-mate")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output")
+    if discovery:
+        parser.add_argument("--no-discovery", action="store_true", help="Do not query provider /v1/models endpoints")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -111,6 +120,19 @@ def build_parser() -> argparse.ArgumentParser:
     add_provider_mode_profile_arguments(provider_mode_mixed_parser)
     provider_mode_pure_parser = provider_mode_subparsers.add_parser("pure-api", help="Use API key auth.json plus provider config")
     add_provider_mode_profile_arguments(provider_mode_pure_parser)
+
+    model_router_parser = subparsers.add_parser("model-router", help="Manage the native model-menu Responses router")
+    model_router_subparsers = model_router_parser.add_subparsers(dest="model_router_action")
+    model_router_enable = model_router_subparsers.add_parser("enable", help="Enable the local model router and merged catalog")
+    add_model_router_arguments(model_router_enable, discovery=True)
+    model_router_status = model_router_subparsers.add_parser("status", help="Show local model router status")
+    add_model_router_arguments(model_router_status)
+    model_router_sync = model_router_subparsers.add_parser("sync", help="Refresh the merged native/third-party model catalog")
+    add_model_router_arguments(model_router_sync, discovery=True)
+    model_router_disable = model_router_subparsers.add_parser("disable", help="Disable router-owned root config keys")
+    add_model_router_arguments(model_router_disable)
+    model_router_restore = model_router_subparsers.add_parser("restore", help="Restore the exact pre-router config.toml backup")
+    add_model_router_arguments(model_router_restore)
 
     add_launch_arguments(parser)
     return parser
@@ -272,8 +294,11 @@ def sync_native_features_before_launch(args: argparse.Namespace) -> None:
 
 
 def sync_history_before_launch(args: argparse.Namespace) -> None:
+    codex_home = codex_storage.codex_home_for_db_path(args.db) if getattr(args, "db", None) else None
+    if model_router.router_enabled(codex_home):
+        append_launch_warning("history visibility sync skipped because model router preserves task provider metadata")
+        return
     try:
-        codex_home = codex_storage.codex_home_for_db_path(args.db) if getattr(args, "db", None) else None
         result = history_sync.sync_history_visibility_if_ready(history_sync.resolve_paths(codex_home))
     except Exception as exc:
         append_launch_warning("history visibility sync failed before launch: " + str(exc))
@@ -379,6 +404,40 @@ def run_provider_mode(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_model_router(args: argparse.Namespace) -> int:
+    action = args.model_router_action
+    if action == "enable":
+        payload = model_router.enable(
+            args.codex_home,
+            codex_mate_home=args.codex_mate_home,
+            discover=not args.no_discovery,
+        )
+    elif action == "status":
+        payload = model_router.status(args.codex_home, codex_mate_home=args.codex_mate_home)
+    elif action == "sync":
+        if not model_router.router_enabled(args.codex_home, codex_mate_home=args.codex_mate_home):
+            payload = {
+                "status": "failed",
+                "enabled": False,
+                "reason": "model router is not enabled",
+            }
+            print_payload(payload, args.json)
+            return 1
+        payload = model_router.sync_catalog(
+            args.codex_home,
+            codex_mate_home=args.codex_mate_home,
+            discover=not args.no_discovery,
+        )
+    elif action == "disable":
+        payload = model_router.disable(args.codex_home, codex_mate_home=args.codex_mate_home)
+    elif action == "restore":
+        payload = model_router.restore_backup(args.codex_home, codex_mate_home=args.codex_mate_home)
+    else:
+        raise SystemExit("model-router requires one of: enable, status, sync, disable, restore")
+    print_payload(payload, args.json)
+    return 0
+
+
 def run_logs(args: argparse.Namespace) -> int:
     archive = diagnostics.collect_diagnostics(output_path=args.output)
     print(f"诊断日志已导出: {archive}")
@@ -430,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_provider_sync(args)
     if args.command == "provider-mode":
         return run_provider_mode(args)
+    if args.command == "model-router":
+        return run_model_router(args)
     if args.command == "logs":
         return run_logs(args)
     if args.command == "doctor":

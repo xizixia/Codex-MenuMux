@@ -53,6 +53,7 @@ AI Agent 交流群：
 - 在会话列表悬停移动会话到普通对话或其他项目
 - 删除前确认，并支持撤销
 - CM 面板内支持 CC Switch 速切，直接读取本机 Codex 供应商
+- 可把 Responses API 第三方模型合并进 Codex 原生模型菜单，并在本机按模型名分流
 - 记住每个会话的滚动位置，切回会话时尽量回到上次阅读处
 - 切换账号或 provider 后，帮助恢复本机已有聊天记录的侧边栏显示
 - 支持官方登录、官方登录混入 API Key、纯 API 三种 provider 模式
@@ -113,6 +114,7 @@ Codex Mate 不会修改 Codex App 安装包，也不会替换 `app.asar`。所�
 - [macOS 更新与卸载](#macos-更新与卸载)
 - [使用效果](#使用效果)
 - [功能说明](#功能说明)
+- [本地模型路由](#本地模型路由)
 - [历史同步](#历史同步)
 - [透明接管](#透明接管)
 - [诊断日志](#诊断日志)
@@ -400,6 +402,33 @@ python -m codex_mate provider-mode pure-api \
 ```
 
 启动 Codex Mate 不会自动切换 provider 模式。需要切换时，请在 CM 面板点击“切换供应商”，或显式运行上面的命令。
+
+### 本地模型路由
+
+本地模型路由可以把现有 `[model_providers.*]` 中使用 Responses API 的第三方模型加进 Codex 原生模型菜单。Codex 仍使用内置的 `openai` provider，请求先到 `127.0.0.1` 上的 Codex Mate helper，再按模型名转发：
+
+- 原生模型名不带 provider 前缀，继续使用 ChatGPT / Codex 官方 Responses 通道。
+- 第三方模型使用 `provider/model` 命名。转发前会去掉 provider 前缀，并使用该 provider 自己的 Base URL 和 API Key。
+- provider 配置会在每次请求时重新读取。修改地址或 API Key 后，不用重启路由器。
+
+首次启用会备份 `~/.codex/config.toml`，生成合并后的 `model-catalog.json`，并写入顶层 `openai_base_url` 和 `model_catalog_json`。`model_provider` 始终保持为 `openai`，不会新增 `[model_providers.openai]`，也不会改写任务数据库。原生模型和第三方模型出现在菜单后，可以直接热切换；只有首次加载新目录或刷新了目录内容时需要重启 Codex。
+
+```bash
+python -m codex_mate model-router enable --json
+python -m codex_mate model-router status --json
+python -m codex_mate model-router sync --json
+```
+
+`enable` 和 `sync` 默认会请求第三方 provider 的 `/v1/models`。如果中转站没有模型列表接口，可以加 `--no-discovery`，Codex Mate 会先使用当前模型或 provider 里显式配置的模型。
+
+需要停用时，可以只移除路由器管理的顶层配置，也可以精确恢复启用前的整份 `config.toml`：
+
+```bash
+python -m codex_mate model-router disable --json
+python -m codex_mate model-router restore --json
+```
+
+路由模式启用后，launcher、watcher、供应商配置和 CC Switch 都会停止自动历史同步。Codex Mate 只在前端放宽 `thread/list` 的 provider 过滤条件，让旧 provider 任务和新 `openai` 任务同时可见；SQLite、rollout 和任务索引不会因此被改写。手动运行 `history-sync` 仍属于显式的数据修复操作，不是模型路由的一部分。
 
 ### CC Switch 速切
 
@@ -699,6 +728,11 @@ python -m codex_mate remove
 | 强制历史同步 | `python -m codex_mate history-sync --json` |
 | 查看 provider 模式 | `python -m codex_mate provider-mode status --json` |
 | 切回官方登录 | `python -m codex_mate provider-mode official` |
+| 启用原生菜单模型路由 | `python -m codex_mate model-router enable --json` |
+| 查看模型路由状态 | `python -m codex_mate model-router status --json` |
+| 刷新合并模型目录 | `python -m codex_mate model-router sync --json` |
+| 停用模型路由 | `python -m codex_mate model-router disable --json` |
+| 恢复路由启用前配置 | `python -m codex_mate model-router restore --json` |
 | 启用透明接管 | `python -m codex_mate watch-install` |
 | 临时关闭透明接管 | `python -m codex_mate watch-disable` |
 | 重新启用透明接管 | `python -m codex_mate watch-enable` |
@@ -722,6 +756,8 @@ Codex Mate 会尽量只写自己需要的最小状态，并在改 Codex 本机�
 | 类型 | 位置 |
 | --- | --- |
 | Codex Mate 设置 | `~/.codex-mate/settings.json` |
+| 合并后的模型目录 | `~/.codex-mate/model-catalog.json` |
+| 模型路由状态 | `~/.codex-mate/model-router-state.json` |
 | 启动日志 | `~/.codex-mate/launcher.log` |
 | watcher 日志 | `~/.codex-mate/watcher.log` |
 | 诊断包 | `~/.codex-mate/diagnostics/` |
