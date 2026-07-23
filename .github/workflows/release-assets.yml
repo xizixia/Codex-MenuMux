@@ -31,7 +31,7 @@ jobs:
             HEAD
           python -m pip wheel --no-deps --wheel-dir dist .
           sha256sum Codex-MenuMux.zip > Codex-MenuMux.zip.sha256
-          sha256sum dist/*.whl > codex-mate-wheel.sha256
+          (cd dist && sha256sum *.whl) > codex-mate-wheel.sha256
 
       - name: Upload source package
         uses: softprops/action-gh-release@v2
@@ -86,7 +86,8 @@ jobs:
           Copy-Item README.md package/Codex-MenuMux/README.md
           Copy-Item README.zh-CN.md package/Codex-MenuMux/README.zh-CN.md
           Compress-Archive -Path package/Codex-MenuMux -DestinationPath ${{ matrix.asset_name }} -Force
-          (Get-FileHash ${{ matrix.asset_name }} -Algorithm SHA256).Hash.ToLower() + "  ${{ matrix.asset_name }}" | Set-Content -Encoding ascii "${{ matrix.asset_name }}.sha256"
+          $ChecksumLine = (Get-FileHash ${{ matrix.asset_name }} -Algorithm SHA256).Hash.ToLower() + "  ${{ matrix.asset_name }}`n"
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "${{ matrix.asset_name }}.sha256"), $ChecksumLine, [System.Text.UTF8Encoding]::new($false))
 
       - name: Package macOS installer
         if: runner.os == 'macOS'
