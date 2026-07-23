@@ -2,6 +2,8 @@
 
 Codex MenuMux is a modified distribution of [Codex Mate](https://github.com/serein431/Codex-Mate), originally authored by `serein431` and released under the MIT License.
 
+Modifications in this distribution are Copyright (c) 2026 xizixia and Codex MenuMux contributors.
+
 The original copyright notice and MIT permission notice are preserved in [LICENSE](LICENSE). Codex MenuMux adds substantial changes including a merged native model catalog, a local Responses router, provider management, official-routing recovery, current macOS desktop-runtime compatibility, updated installation and release workflows, and related safety and diagnostic behavior.
 
 The public project name was changed to distinguish this distribution from its upstream source and reduce the risk of users assuming that the upstream maintainer supports this fork. Historical internal identifiers such as the `codex_mate` Python package, `~/.codex-mate` data directory, and some service names remain for upgrade compatibility. Their presence does not indicate that this project is the upstream distribution.
