@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import plistlib
 import pytest
 
 from codex_mate import cli, launcher
@@ -450,6 +451,15 @@ def test_launch_codex_macos_uses_open_command(monkeypatch, tmp_path):
     assert popen_calls[0][1]["stderr"] == launcher.subprocess.DEVNULL
 
 
+def test_build_codex_executable_uses_bundle_executable(tmp_path):
+    app = tmp_path / "ChatGPT.app"
+    info_plist = app / "Contents" / "Info.plist"
+    info_plist.parent.mkdir(parents=True)
+    info_plist.write_bytes(plistlib.dumps({"CFBundleExecutable": "ChatGPT"}))
+
+    assert launcher.build_codex_executable(app) == app / "Contents" / "MacOS" / "ChatGPT"
+
+
 def test_launcher_macos_process_scan_ignores_codex_manager(monkeypatch):
     class Result:
         returncode = 0
@@ -457,11 +467,12 @@ def test_launcher_macos_process_scan_ignores_codex_manager(monkeypatch):
             "111 /Applications/Codex.app/Contents/MacOS/Codex\n"
             "222 /Applications/Codex Manager.app/Contents/MacOS/Codex Manager\n"
             "333 /tmp/Codex.app/Contents/MacOS/Codex --remote-debugging-port=9229\n"
+            "444 /Applications/ChatGPT.app/Contents/MacOS/ChatGPT\n"
         )
 
     monkeypatch.setattr(launcher.subprocess, "run", lambda *args, **kwargs: Result())
 
-    assert launcher.find_macos_codex_processes() == [111, 333]
+    assert launcher.find_macos_codex_processes() == [111, 333, 444]
 
 
 def test_macos_prelaunch_cleanup_stops_running_codex_when_cdp_is_absent(monkeypatch):

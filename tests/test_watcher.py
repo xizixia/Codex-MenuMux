@@ -95,12 +95,13 @@ def test_find_macos_codex_processes_parses_ps_output(monkeypatch):
             "111 /Applications/Codex.app/Contents/MacOS/Codex\n"
             "222 /Applications/Codex Manager.app/Contents/MacOS/Codex Manager\n"
             "333 /Users/me/Downloads/Codex.app/Contents/MacOS/Codex --remote-debugging-port=9229\n"
+            "444 /Applications/ChatGPT.app/Contents/MacOS/ChatGPT\n"
         )
 
     calls = []
     monkeypatch.setattr(watcher.subprocess, "run", lambda command, **kwargs: calls.append((command, kwargs)) or Result())
 
-    assert watcher.find_macos_codex_processes() == [111, 333]
+    assert watcher.find_macos_codex_processes() == [111, 333, 444]
     assert calls[0][0] == ["ps", "ax", "-o", "pid=,command="]
 
 
@@ -145,6 +146,7 @@ def test_watch_loop_checks_history_when_cdp_and_helper_are_up(monkeypatch, tmp_p
 
 def test_sync_history_for_watcher_uses_visibility_sync(monkeypatch):
     calls = []
+    monkeypatch.setattr(watcher.model_router, "router_enabled", lambda: False)
     monkeypatch.setattr(watcher.history_sync, "resolve_paths", lambda: calls.append(("resolve", None)) or "paths")
     monkeypatch.setattr(
         watcher.history_sync,

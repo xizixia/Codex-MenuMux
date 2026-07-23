@@ -101,7 +101,7 @@ def user_data_candidates() -> list[Path]:
 def _macos_app_candidates(root: Path) -> list[Path]:
     if root.suffix == ".app":
         return [root]
-    names = ["Codex.app", "OpenAI Codex.app", "OpenAI.Codex.app"]
+    names = ["Codex.app", "OpenAI Codex.app", "OpenAI.Codex.app", "ChatGPT.app"]
     return [root / name for name in names]
 
 

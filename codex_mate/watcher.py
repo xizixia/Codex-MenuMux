@@ -218,18 +218,23 @@ def find_macos_codex_processes() -> list[int]:
 
 def parse_macos_codex_process_lines(output: str) -> list[int]:
     pids: list[int] = []
-    marker = "/Codex.app/Contents/MacOS/Codex"
+    markers = (
+        "/Codex.app/Contents/MacOS/Codex",
+        "/ChatGPT.app/Contents/MacOS/ChatGPT",
+    )
     for line in output.splitlines():
         pid_text, _, command = line.strip().partition(" ")
         if not pid_text.isdigit():
             continue
-        marker_index = command.find(marker)
-        if marker_index < 0:
-            continue
-        after_marker = command[marker_index + len(marker) :]
-        if after_marker and not after_marker[0].isspace():
-            continue
-        pids.append(int(pid_text))
+        for marker in markers:
+            marker_index = command.find(marker)
+            if marker_index < 0:
+                continue
+            after_marker = command[marker_index + len(marker) :]
+            if after_marker and not after_marker[0].isspace():
+                continue
+            pids.append(int(pid_text))
+            break
     return pids
 
 

@@ -75,6 +75,15 @@ def test_find_macos_codex_app_detects_openai_codex_bundle(tmp_path):
     assert result == openai_app
 
 
+def test_find_macos_codex_app_detects_chatgpt_bundle(tmp_path):
+    chatgpt_app = tmp_path / "Applications" / "ChatGPT.app"
+    chatgpt_app.mkdir(parents=True)
+
+    result = find_macos_codex_app([tmp_path / "Applications"])
+
+    assert result == chatgpt_app
+
+
 def test_find_macos_codex_app_returns_none_when_missing(tmp_path):
     result = find_macos_codex_app([tmp_path / "Applications" / "Codex.app"])
 
